@@ -59,7 +59,8 @@ void main() {
   float r2 = dot(p, p);
   if (r2 > 1.0) {
     float edgeGlow = smoothstep(1.38, 0.96, r2) * 0.14;
-    gl_FragColor = vec4(mix(u_colorA, u_colorB, 0.5), edgeGlow);
+    vec3 glowCol = mix(u_colorA, u_colorB, 0.5);
+    gl_FragColor = vec4(glowCol * edgeGlow, edgeGlow);
     return;
   }
 
@@ -87,7 +88,7 @@ void main() {
 
   vec3 col = base * (0.52 + 0.55 * diff) + rimColor * fresnel * (0.68 + u_energy * 0.28) + vec3(1.0) * spec;
   float alpha = smoothstep(1.0, 0.96, r2);
-  gl_FragColor = vec4(col, alpha);
+  gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
 
@@ -137,6 +138,11 @@ const MOOD_COLORS: Record<
   },
 };
 
+export type OrbExpression = "happy" | "calm" | "sad";
+
+const IDLE_CALM_MS = 15_000; // 15 seconds idle -> normal (neutral)
+const IDLE_SAD_MS = 60_000;  // 1 minute idle -> sad
+
 export function LiveOrb({
   mood = "neutral",
   size = 180,
@@ -145,13 +151,22 @@ export function LiveOrb({
 }: LiveOrbProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const faceGroupRef = useRef<SVGGElement>(null);
+  const orbParallaxRef = useRef<HTMLDivElement>(null);
   const [webglOk, setWebglOk] = useState(true);
-  const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
   const [blinking, setBlinking] = useState(false);
+  const [expression, setExpression] = useState<OrbExpression>("calm");
 
   const targetMouseRef = useRef({ x: 0, y: 0 });
   const smoothMouseRef = useRef({ x: 0, y: 0 });
   const moodRef = useRef<OrbMood>(mood);
+  const exprRef = useRef<OrbExpression>("calm");
+  const calmTimerRef = useRef<number>(0);
+  const sadTimerRef = useRef<number>(0);
+
+  useEffect(() => {
+    exprRef.current = expression;
+  }, [expression]);
 
   useEffect(() => {
     moodRef.current = mood;
@@ -180,26 +195,45 @@ export function LiveOrb({
     };
   }, []);
 
-  // Cursor tracking relative to orb center
+  // Fast cursor tracking + smile on move, normal after 15s, sad after 1 min
   useEffect(() => {
+    const scheduleIdle = () => {
+      window.clearTimeout(calmTimerRef.current);
+      window.clearTimeout(sadTimerRef.current);
+      calmTimerRef.current = window.setTimeout(() => {
+        setExpression("calm");
+      }, IDLE_CALM_MS);
+      sadTimerRef.current = window.setTimeout(() => {
+        setExpression("sad");
+        targetMouseRef.current = { x: 0, y: 0.3 };
+      }, IDLE_SAD_MS);
+    };
+
+    scheduleIdle();
+
     const onMove = (e: PointerEvent) => {
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) return;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const dx = (e.clientX - cx) / 260;
-      const dy = (e.clientY - cy) / 260;
+      // Shorter radius makes the orb look immediately right toward your cursor
+      const dx = (e.clientX - cx) / 160;
+      const dy = (e.clientY - cy) / 160;
       const mag = Math.hypot(dx, dy);
       const clamped = mag > 1 ? { x: dx / mag, y: dy / mag } : { x: dx, y: dy };
       targetMouseRef.current = clamped;
-      setEyeOffset({
-        x: clamped.x * (size * 0.085),
-        y: clamped.y * (size * 0.075),
-      });
+      if (exprRef.current !== "happy") {
+        setExpression("happy");
+      }
+      scheduleIdle();
     };
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, [size]);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.clearTimeout(calmTimerRef.current);
+      window.clearTimeout(sadTimerRef.current);
+    };
+  }, []);
 
   // WebGL shader loop with graceful SVG/CSS fallback
   useEffect(() => {
@@ -262,17 +296,35 @@ export function LiveOrb({
 
     const render = (now: number) => {
       const t = prefersReduced ? 0.5 : (now - start) / 1000;
+      const isIdleSad = moodRef.current === "neutral" && exprRef.current === "sad";
       const target = MOOD_COLORS[moodRef.current];
+      const goalA = isIdleSad ? [0.32, 0.42, 0.62] : target.a;
+      const goalB = isIdleSad ? [0.56, 0.62, 0.74] : target.b;
+      const goalEnergy = isIdleSad ? 0.12 : target.energy;
       for (let i = 0; i < 3; i++) {
-        currA[i] += (target.a[i] - currA[i]) * 0.06;
-        currB[i] += (target.b[i] - currB[i]) * 0.06;
+        currA[i] += (goalA[i] - currA[i]) * 0.04;
+        currB[i] += (goalB[i] - currB[i]) * 0.04;
       }
-      currEnergy += (target.energy - currEnergy) * 0.06;
+      currEnergy += (goalEnergy - currEnergy) * 0.04;
 
+      // Snappy cursor lock so the orb and face keep pace with fast pointer moves
+      const followRate = isIdleSad ? 0.06 : 0.42;
       smoothMouseRef.current.x +=
-        (targetMouseRef.current.x - smoothMouseRef.current.x) * 0.1;
+        (targetMouseRef.current.x - smoothMouseRef.current.x) * followRate;
       smoothMouseRef.current.y +=
-        (targetMouseRef.current.y - smoothMouseRef.current.y) * 0.1;
+        (targetMouseRef.current.y - smoothMouseRef.current.y) * followRate;
+
+      // Drive SVG face group & subtle orb tilt directly at 60fps (no React re-render lag)
+      if (faceGroupRef.current) {
+        const fx = smoothMouseRef.current.x * 16;
+        const fy = smoothMouseRef.current.y * 13;
+        faceGroupRef.current.style.transform = `translate(${fx.toFixed(2)}px, ${fy.toFixed(2)}px)`;
+      }
+      if (orbParallaxRef.current) {
+        const ox = smoothMouseRef.current.x * 6;
+        const oy = smoothMouseRef.current.y * 5;
+        orbParallaxRef.current.style.transform = `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px)`;
+      }
 
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
@@ -296,22 +348,57 @@ export function LiveOrb({
   const moodTheme = MOOD_COLORS[mood];
   const dpr = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
 
+  // Derive cohesive brow + mouth face state from live mood & cursor activity
+  const effectiveFace: "completed" | "alert" | "happy" | "calm" | "sad" =
+    mood === "completed"
+      ? "completed"
+      : mood === "alert"
+        ? "alert"
+        : mood === "running"
+          ? "calm"
+          : expression;
+
+  const browPaths: Record<typeof effectiveFace, { left: string; right: string }> = {
+    completed: { left: "M34 40 Q44 31 54 40", right: "M66 40 Q76 31 86 40" },
+    happy: { left: "M34 41 Q44 33 54 40", right: "M66 40 Q76 33 86 41" },
+    calm: { left: "M35 42 Q44 42 53 42", right: "M67 42 Q76 42 85 42" },
+    sad: { left: "M34 46 Q44 43 54 36", right: "M66 36 Q76 43 86 46" },
+    alert: { left: "M34 39 Q44 42 53 45", right: "M67 45 Q76 42 86 39" },
+  };
+
+  const mouthPaths: Record<typeof effectiveFace, string> = {
+    completed: "M44 74 Q60 91 76 74",
+    happy: "M46 75 Q60 88 74 75",
+    calm: "M49 78 Q60 78 71 78",
+    sad: "M46 84 Q60 72 74 84",
+    alert: "M49 79 Q60 79 71 79",
+  };
+
+  const brow = browPaths[effectiveFace];
+  const mouth = mouthPaths[effectiveFace];
+  const isSadFace = effectiveFace === "sad";
+  const isHappyFace = effectiveFace === "happy" || effectiveFace === "completed";
+
   return (
     <div
       ref={containerRef}
       className={`relative inline-flex flex-col items-center justify-center select-none ${className}`}
     >
       <div
-        className="relative flex items-center justify-center rounded-full"
+        ref={orbParallaxRef}
+        className="relative flex items-center justify-center rounded-full will-change-transform"
         style={{
           width: size,
           height: size,
-          boxShadow: `0 0 ${Math.round(size * 0.34)}px ${moodTheme.rim}`,
+          boxShadow: `0 0 ${Math.round(size * 0.34)}px ${isSadFace ? "rgba(100, 116, 139, 0.24)" : moodTheme.rim}`,
+          transition: "box-shadow 600ms ease",
         }}
       >
         {/* Outer architectural reticle ring */}
         <div
-          className={`pointer-events-none absolute -inset-2 rounded-full border border-dashed transition-colors duration-300 ${moodTheme.ringCss}`}
+          className={`pointer-events-none absolute -inset-2 rounded-full border border-dashed transition-colors duration-500 ${
+            isSadFace ? "border-[#686873]/45" : moodTheme.ringCss
+          }`}
         />
 
         {webglOk ? (
@@ -331,81 +418,129 @@ export function LiveOrb({
                   ? "radial-gradient(circle at 35% 30%, #6EE7B7, #059669 48%, #0A0A0C 85%)"
                   : mood === "alert"
                     ? "radial-gradient(circle at 35% 30%, #FCD34D, #D97706 48%, #0A0A0C 85%)"
-                    : "radial-gradient(circle at 35% 30%, #BAE6FD, #0284C7 48%, #0A0A0C 85%)",
+                    : isSadFace
+                      ? "radial-gradient(circle at 35% 30%, #94A3B8, #334155 48%, #0A0A0C 85%)"
+                      : "radial-gradient(circle at 35% 30%, #BAE6FD, #0284C7 48%, #0A0A0C 85%)",
             }}
           />
         )}
 
-        {/* Cursor-Tracking Expressive Capsule Eyes */}
+        {/* 60fps Direct-Ref Cursor-Tracking Eyebrows, Eyes & Smile/Calm/Sad Mouth */}
         <svg
           viewBox="0 0 120 120"
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden="true"
         >
-          <g
-            style={{
-              transform: `translate(${eyeOffset.x * 0.62}px, ${eyeOffset.y * 0.62}px)`,
-              transition: "transform 90ms ease-out",
-            }}
-          >
+          <g ref={faceGroupRef} className="will-change-transform">
+            {/* Expressive Eyebrows */}
+            <path
+              d={brow.left}
+              fill="none"
+              stroke="#F2F2F5"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              style={{ transition: "d 320ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+            />
+            <path
+              d={brow.right}
+              fill="none"
+              stroke="#F2F2F5"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              style={{ transition: "d 320ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+            />
+
+            {/* Eyes */}
             {mood === "completed" ? (
               <>
                 <path
-                  d="M36 62 Q44 50 52 62"
+                  d="M36 60 Q44 48 52 60"
                   fill="none"
                   stroke="#F2F2F5"
-                  strokeWidth="5.5"
+                  strokeWidth="5.2"
                   strokeLinecap="round"
                 />
                 <path
-                  d="M68 62 Q76 50 84 62"
+                  d="M68 60 Q76 48 84 60"
                   fill="none"
                   stroke="#F2F2F5"
-                  strokeWidth="5.5"
+                  strokeWidth="5.2"
                   strokeLinecap="round"
                 />
               </>
             ) : mood === "alert" ? (
               <>
-                <rect x="35" y="57" width="18" height="5.5" rx="2.75" fill="#F2F2F5" />
-                <rect x="67" y="57" width="18" height="5.5" rx="2.75" fill="#F2F2F5" />
+                <rect x="35" y="55" width="18" height="5.5" rx="2.75" fill="#F2F2F5" />
+                <rect x="67" y="55" width="18" height="5.5" rx="2.75" fill="#F2F2F5" />
               </>
             ) : (
               <>
                 <g
                   style={{
-                    transformOrigin: "44px 59px",
-                    transform: `scaleY(${eyeScaleY})`,
-                    transition: "transform 80ms ease-out",
+                    transformOrigin: "44px 57px",
+                    transform: `scaleY(${eyeScaleY * (isSadFace ? 0.78 : isHappyFace ? 0.94 : 1)})`,
+                    transition: "transform 160ms ease-out",
                   }}
                 >
                   <rect
                     x="38"
-                    y={mood === "running" ? 51 : 48}
+                    y={mood === "running" ? 50 : 48}
                     width="12"
-                    height={mood === "running" ? 16 : 22}
+                    height={mood === "running" ? 15 : 19}
                     rx="6"
                     fill="#F2F2F5"
                   />
                 </g>
                 <g
                   style={{
-                    transformOrigin: "76px 59px",
-                    transform: `scaleY(${eyeScaleY})`,
-                    transition: "transform 80ms ease-out",
+                    transformOrigin: "76px 57px",
+                    transform: `scaleY(${eyeScaleY * (isSadFace ? 0.78 : isHappyFace ? 0.94 : 1)})`,
+                    transition: "transform 160ms ease-out",
                   }}
                 >
                   <rect
                     x="70"
-                    y={mood === "running" ? 51 : 48}
+                    y={mood === "running" ? 50 : 48}
                     width="12"
-                    height={mood === "running" ? 16 : 22}
+                    height={mood === "running" ? 15 : 19}
                     rx="6"
                     fill="#F2F2F5"
                   />
                 </g>
               </>
             )}
+
+            {/* Subtle Blush Cheeks when Happy */}
+            <circle
+              cx="31"
+              cy="69"
+              r="4.2"
+              fill="#F2F2F5"
+              style={{
+                opacity: isHappyFace ? 0.22 : 0,
+                transition: "opacity 280ms ease",
+              }}
+            />
+            <circle
+              cx="89"
+              cy="69"
+              r="4.2"
+              fill="#F2F2F5"
+              style={{
+                opacity: isHappyFace ? 0.22 : 0,
+                transition: "opacity 280ms ease",
+              }}
+            />
+
+            {/* Animated Smile / Calm / Sad Mouth */}
+            <path
+              d={mouth}
+              fill="none"
+              stroke="#F2F2F5"
+              strokeWidth="4.4"
+              strokeLinecap="round"
+              style={{ transition: "d 320ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+            />
           </g>
         </svg>
       </div>
