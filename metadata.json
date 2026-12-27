@@ -1,0 +1,8 @@
+{
+  "name": "GOVPREP — EXAM INTELLIGENCE",
+  "description": "Zero-scroll EdTech cockpit for Andhra Pradesh June 2027 B.Tech aspirants targeting SBI PO, SSC CGL, RBI/SEBI, and APPSC generalist government officer roles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
