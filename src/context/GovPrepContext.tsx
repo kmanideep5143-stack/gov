@@ -28,7 +28,7 @@ import type {
   SyllabusTopic,
 } from "../types";
 
-const STORAGE_KEY = "govprep_exam_intelligence_v1";
+const STORAGE_KEY = "govprep_exam_intelligence_v2";
 
 interface PersistedState {
   streak: number;

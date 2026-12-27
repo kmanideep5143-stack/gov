@@ -10,18 +10,19 @@ import {
   MessageSquare,
   RotateCcw,
   Send,
-  UserCheck,
 } from "lucide-react";
 import { PSYCHOMETRIC_STATEMENTS } from "../data/seedData";
 import { evaluatePsychometric, sendPhase3Interview } from "../lib/api";
 import { useGovPrep } from "../context/GovPrepContext";
+import { LiveOrb, type OrbMood } from "../components/LiveOrb";
+import { CornerBracketFrame } from "../components/CornerBracketFrame";
 import type { PsychometricEvaluation } from "../types";
 
 type Phase3Mode = "PANEL" | "PSYCHOMETRIC";
 
 const STARTER_ANSWERS = [
-  "My B.Tech analytical training helps evaluate credit risk & MSME cashflows objectively while serving rural AP inclusion.",
-  "RBI's Standing Deposit Facility absorbs surplus liquidity without collateral, anchoring the LAF floor 25 bps below Repo.",
+  "My B.Tech analytical rigor helps appraise MSME cashflows objectively while serving AP rural inclusion.",
+  "RBI's SDF absorbs surplus liquidity without collateral, anchoring the LAF corridor floor 25 bps below Repo.",
 ];
 
 export function Phase3BoardroomView() {
@@ -38,10 +39,9 @@ export function Phase3BoardroomView() {
   } = useGovPrep();
 
   const [mode, setMode] = useState<Phase3Mode>("PANEL");
-
-  // --- INTERVIEW BOARDROOM STATE ---
   const [replyInput, setReplyInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [orbMood, setOrbMood] = useState<OrbMood>("neutral");
   const [panelError, setPanelError] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +53,7 @@ export function Phase3BoardroomView() {
     const text = (overrideText ?? replyInput).trim();
     if (!text || sending) return;
     setSending(true);
+    setOrbMood("running");
     setPanelError(null);
     if (!overrideText) setReplyInput("");
 
@@ -87,25 +88,26 @@ export function Phase3BoardroomView() {
         bankingDepth: res.banking_depth_score,
         composure: res.composure_score,
       });
+      setOrbMood(res.banking_depth_score >= 70 ? "completed" : "alert");
       addXp(25);
     } catch (err) {
       setPanelError(
         err instanceof Error ? err.message : "Boardroom AI panel unavailable.",
       );
+      setOrbMood("alert");
     } finally {
       setSending(false);
     }
   }
 
-  // --- 60-Q PSYCHOMETRIC CONSISTENCY AUDIT ---
-  const [page, setPage] = useState(0); // 0..5 (10 statements/page)
+  // --- 60-Q Psychometric Audit ---
+  const [page, setPage] = useState(0);
   const [audit, setAudit] = useState<PsychometricEvaluation | null>(null);
   const pageStatements = useMemo(
     () => PSYCHOMETRIC_STATEMENTS.slice(page * 10, page * 10 + 10),
     [page],
   );
 
-  // Live evaluation whenever answers change
   useEffect(() => {
     let active = true;
     void evaluatePsychometric(psychometricAnswers).then((res) => {
@@ -119,13 +121,13 @@ export function Phase3BoardroomView() {
   const answeredCount = Object.keys(psychometricAnswers).length;
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0">
-      {/* Segmented Switcher */}
+    <div className="h-full flex flex-col gap-3.5 min-h-0">
+      {/* Clean 2-Pill Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#0D1329] p-1">
+        <div className="inline-flex items-center gap-1 rounded-full border border-[#25252B] bg-[#111114] p-1">
           {(
             [
-              { id: "PANEL", label: "AI Panel Studio", icon: MessageSquare },
+              { id: "PANEL", label: "AI Boardroom", icon: MessageSquare },
               {
                 id: "PSYCHOMETRIC",
                 label: "60-Q Psychometric Audit",
@@ -140,15 +142,15 @@ export function Phase3BoardroomView() {
                 key={item.id}
                 type="button"
                 onClick={() => setMode(item.id)}
-                className={`relative flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                  active ? "text-[#F5F6FF]" : "text-[#929BB5] hover:text-[#F5F6FF]"
+                className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  active ? "text-[#0A0A0C]" : "text-[#8C8C96] hover:text-[#F2F2F5]"
                 }`}
               >
                 {active && (
                   <motion.div
-                    layoutId="phase3TabPill"
+                    layoutId="phase3ModePill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[#9B8CFF]/20 border border-[#9B8CFF]/35"
+                    className="absolute inset-0 rounded-full bg-[#F2F2F5]"
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -158,102 +160,74 @@ export function Phase3BoardroomView() {
           })}
         </div>
 
-        <span className="font-mono text-xs text-[#929BB5]">
-          SBI PO Phase-III · 50 Marks Interview + Qualifying Psychometric Test
+        <span className="font-mono text-[10.5px] tracking-[0.1em] text-[#8C8C96] uppercase">
+          SBI PO Phase-III · Interview + Consistency Audit
         </span>
       </div>
 
-      {/* MODE 1: AI PANEL STUDIO */}
+      {/* MODE 1: AI BOARDROOM WITH LIVE ORB */}
       {mode === "PANEL" && (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          {/* Left 4 Cols: Candidate Dossier + Live Scorecards */}
-          <section className="lg:col-span-4 aurora-panel rounded-2xl p-4 flex flex-col justify-between gap-3 overflow-y-auto thin-scroll">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-[#48C8FF]" />
-                  <h2 className="font-display text-sm font-semibold text-[#F5F6FF]">
-                    Candidate Dossier
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetInterview();
-                    showToast("Boardroom session reset");
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#929BB5] hover:text-[#F5F6FF]"
-                >
-                  <RotateCcw className="h-3 w-3" /> Reset
-                </button>
-              </div>
-
-              <div className="rounded-xl border border-white/[0.07] bg-[#0B1024]/80 p-3 space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-[#929BB5]">Profile</span>
-                  <span className="font-medium text-[#F5F6FF]">B.Tech (June 2027)</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#929BB5]">Home Circle</span>
-                  <span className="font-medium text-[#FBBF24]">Andhra Pradesh (Amaravati)</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#929BB5]">Target Cadre</span>
-                  <span className="font-medium text-[#48C8FF]">SBI PO Generalist</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#929BB5]">Focus Areas</span>
-                  <span className="font-medium text-[#C8D0E8]">RBI · MSME · Ethics</span>
-                </div>
-              </div>
-
-              {/* Live Scorecards */}
-              <div className="space-y-2.5 pt-1">
-                <div className="font-mono text-[10.5px] text-[#929BB5]">
-                  LIVE BOARD SCORECARD
-                </div>
-                {[
-                  {
-                    label: "Communication Clarity",
-                    val: interviewScores.communication,
-                    bar: "bg-[#48C8FF]",
-                    txt: "text-[#48C8FF]",
-                  },
-                  {
-                    label: "Banking & Economy Depth",
-                    val: interviewScores.bankingDepth,
-                    bar: "bg-[#9B8CFF]",
-                    txt: "text-[#9B8CFF]",
-                  },
-                  {
-                    label: "Officer Composure",
-                    val: interviewScores.composure,
-                    bar: "bg-[#B9F36A]",
-                    txt: "text-[#B9F36A]",
-                  },
-                ].map((s) => (
-                  <div key={s.label}>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-[#D2DAF0]">{s.label}</span>
-                      <span className={`font-mono font-bold tabular-nums ${s.txt}`}>
-                        {s.val}/100
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${s.bar} transition-all duration-500`}
-                        style={{ width: `${s.val}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Left 4 Cols: WebGL LiveOrb + Live Meters */}
+          <CornerBracketFrame
+            className="lg:col-span-4 min-h-0 flex flex-col"
+            innerClassName="p-5 flex-1 min-h-0 flex flex-col justify-between gap-4 overflow-y-auto thin-scroll"
+          >
+            <div className="flex flex-col items-center gap-3 pt-1">
+              <LiveOrb
+                mood={orbMood}
+                size={136}
+                label={
+                  orbMood === "running"
+                    ? "Panel Evaluating..."
+                    : orbMood === "completed"
+                      ? "Strong Response"
+                      : orbMood === "alert"
+                        ? "Refine Depth"
+                        : "SBI PO Board Panel"
+                }
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  resetInterview();
+                  setOrbMood("neutral");
+                  showToast("Boardroom session reset");
+                }}
+                className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#8C8C96] hover:text-[#F2F2F5]"
+              >
+                <RotateCcw className="h-3 w-3" /> Reset Session
+              </button>
             </div>
 
-            {/* Quick Starter Answers */}
-            <div className="space-y-1.5 border-t border-white/[0.07] pt-3">
-              <div className="font-mono text-[10px] text-[#929BB5]">
-                SAMPLE RESPONSES (CLICK TO SEND)
+            {/* Live Score Meters */}
+            <div className="space-y-3 border-t border-[#25252B] pt-4">
+              {[
+                { label: "Communication", val: interviewScores.communication, bar: "bg-[#38BDF8]", txt: "text-[#38BDF8]" },
+                { label: "Banking Depth", val: interviewScores.bankingDepth, bar: "bg-[#F2F2F5]", txt: "text-[#F2F2F5]" },
+                { label: "Composure", val: interviewScores.composure, bar: "bg-[#10B981]", txt: "text-[#10B981]" },
+              ].map((m) => (
+                <div key={m.label}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[#CACAD2]">{m.label}</span>
+                    <span className={`font-mono font-semibold tabular-nums ${m.txt}`}>
+                      {m.val}/100
+                    </span>
+                  </div>
+                  <div className="h-1.5 bg-[#1D1D22] overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-500 ${m.bar}`}
+                      style={{ width: `${m.val}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Reply Chips */}
+            <div className="space-y-1.5 border-t border-[#25252B] pt-3">
+              <div className="font-mono text-[10px] tracking-wider text-[#8C8C96] uppercase">
+                Sample Candidate Prompts
               </div>
               {STARTER_ANSWERS.map((ans) => (
                 <button
@@ -261,32 +235,31 @@ export function Phase3BoardroomView() {
                   type="button"
                   disabled={sending}
                   onClick={() => void handleSendInterview(ans)}
-                  className="w-full rounded-lg border border-white/[0.07] bg-[#0B1024]/75 p-2 text-left text-[11px] text-[#C8D0E8] hover:border-[#48C8FF]/45 hover:text-[#F5F6FF] transition-colors"
+                  className="w-full border border-[#25252B] bg-[#17171B] p-2 text-left text-[11px] text-[#CACAD2] hover:border-[#35353E] hover:text-[#F2F2F5] transition-colors"
                 >
                   “{ans}”
                 </button>
               ))}
             </div>
-          </section>
+          </CornerBracketFrame>
 
-          {/* Right 8 Cols: Full-Height Conversational Gemini Interview Boardroom */}
-          <section className="lg:col-span-8 min-h-[380px] lg:min-h-0 aurora-panel rounded-2xl flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 shrink-0">
+          {/* Right 8 Cols: Full-Height Clean Interview Chat */}
+          <section className="lg:col-span-8 min-h-[380px] lg:min-h-0 border border-[#25252B] bg-[#111114] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#25252B] px-5 py-3 shrink-0">
               <div>
-                <h1 className="font-display text-sm font-semibold text-[#F5F6FF]">
-                  Gemini Interview Boardroom · SBI PO Panel
+                <h1 className="font-display text-sm font-semibold text-[#F2F2F5]">
+                  SBI PO Phase-III Interview Transcript
                 </h1>
-                <p className="text-[11px] text-[#929BB5]">
-                  Live multi-turn cross-examination with instant panelist scoring
+                <p className="text-[11px] text-[#8C8C96]">
+                  Andhra Pradesh · B.Tech ’27 Generalist Track
                 </p>
               </div>
-              <span className="font-mono text-[10.5px] text-[#B9F36A]">
+              <span className="font-mono text-[10.5px] text-[#8C8C96] tabular-nums">
                 {interviewHistory.length} turns
               </span>
             </div>
 
-            {/* Scrollable Chat History */}
-            <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-5 space-y-3.5">
               {interviewHistory.map((turn) => (
                 <div
                   key={turn.id}
@@ -295,68 +268,67 @@ export function Phase3BoardroomView() {
                   }`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl border p-3.5 text-xs leading-relaxed ${
+                    className={`max-w-[85%] border p-3.5 text-xs leading-relaxed ${
                       turn.role === "candidate"
-                        ? "border-[#9B8CFF]/40 bg-[#9B8CFF]/15 text-[#F5F6FF]"
-                        : "border-white/[0.09] bg-[#0B1024]/90 text-[#E0E6F8]"
+                        ? "border-[#35353E] bg-[#1D1D22] text-[#F2F2F5]"
+                        : "border-[#25252B] bg-[#17171B] text-[#CACAD2]"
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between gap-3 font-mono text-[10px]">
                       <span
                         className={
                           turn.role === "candidate"
-                            ? "text-[#C7BDFF]"
-                            : "text-[#48C8FF]"
+                            ? "text-[#F2F2F5]"
+                            : "text-[#38BDF8]"
                         }
                       >
                         {turn.role === "candidate"
-                          ? "You (Candidate)"
-                          : turn.panelist ?? "SBI Interview Board"}
+                          ? "Candidate"
+                          : turn.panelist ?? "Chairperson"}
                       </span>
-                      <span className="text-[#929BB5]">{turn.timestamp}</span>
+                      <span className="text-[#8C8C96]">{turn.timestamp}</span>
                     </div>
                     <p>{turn.text}</p>
                     {turn.tip && (
-                      <div className="mt-2 rounded-lg border border-[#B9F36A]/25 bg-[#B9F36A]/10 px-2.5 py-1.5 text-[11px] text-[#B9F36A]">
-                        Board Tip: {turn.tip}
+                      <div className="mt-2 border-t border-[#25252B] pt-2 text-[11px] text-[#10B981]">
+                        Coaching note: {turn.tip}
                       </div>
                     )}
                   </div>
                 </div>
               ))}
               {sending && (
-                <div className="flex items-center gap-2 text-xs text-[#48C8FF]">
+                <div className="flex items-center gap-2 text-xs text-[#38BDF8]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Panelist is evaluating your response...
+                  Panel is preparing follow-up...
                 </div>
               )}
               <div ref={chatEndRef} />
             </div>
 
             {panelError && (
-              <div className="mx-4 mb-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-200">
+              <div className="mx-5 mb-2 border border-[#F43F5E]/40 bg-[#F43F5E]/10 px-3 py-1.5 text-xs text-[#F43F5E]">
                 {panelError}
               </div>
             )}
 
-            {/* Answer Composer */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void handleSendInterview();
               }}
-              className="flex items-center gap-2 border-t border-white/[0.07] p-3 shrink-0"
+              className="flex items-center gap-2 border-t border-[#25252B] p-3.5 shrink-0"
             >
               <input
                 value={replyInput}
                 onChange={(e) => setReplyInput(e.target.value)}
-                placeholder="Type your structured answer to the SBI Board..."
-                className="flex-1 rounded-xl border border-white/[0.1] bg-[#0A0F22] px-3.5 py-2.5 text-xs text-[#F5F6FF] placeholder-[#929BB5] focus:border-[#9B8CFF] focus:outline-none"
+                placeholder="Type your response to the SBI Board..."
+                className="flex-1 border border-[#25252B] bg-[#0A0A0C] px-3.5 py-2.5 text-xs text-[#F2F2F5] placeholder-[#8C8C96] focus:border-[#4B4B56] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={sending || !replyInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#9B8CFF] px-4 py-2.5 text-xs font-semibold text-[#080B18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 bg-[#F2F2F5] px-4 py-2.5 text-xs font-semibold text-[#0A0A0C] hover:opacity-90 disabled:opacity-40 whitespace-nowrap"
               >
                 <Send className="h-3.5 w-3.5" /> Respond
               </button>
@@ -367,46 +339,45 @@ export function Phase3BoardroomView() {
 
       {/* MODE 2: 60-Q PSYCHOMETRIC CONSISTENCY AUDIT */}
       {mode === "PSYCHOMETRIC" && (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          {/* Left 7 Cols: Paginated Behavioral Statements (10/page, 1-5 Likert) */}
-          <section className="lg:col-span-7 min-h-[380px] lg:min-h-0 aurora-panel rounded-2xl flex flex-col overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3 shrink-0">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <section className="lg:col-span-7 min-h-[380px] lg:min-h-0 border border-[#25252B] bg-[#111114] flex flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#25252B] px-5 py-3 shrink-0">
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#F5F6FF]">
-                  60-Statement Behavioral Inventory (Page {page + 1} of 6)
+                <h2 className="font-display text-sm font-semibold text-[#F2F2F5]">
+                  60-Statement Inventory · Page {page + 1}/6
                 </h2>
-                <p className="text-[11px] text-[#929BB5]">
+                <p className="text-[11px] text-[#8C8C96]">
                   1 = Strongly Disagree · 3 = Neutral · 5 = Strongly Agree
                 </p>
               </div>
-              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                <span className="text-[#B9F36A]">{answeredCount}/60 rated</span>
+              <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
+                <span className="text-[#10B981]">{answeredCount}/60 rated</span>
                 <button
                   type="button"
                   onClick={() => {
                     resetPsychometric();
-                    showToast("Psychometric responses cleared");
+                    showToast("Psychometric inventory cleared");
                   }}
-                  className="rounded border border-white/10 px-2 py-1 text-[10.5px] text-[#929BB5] hover:text-[#F5F6FF]"
+                  className="text-[10.5px] text-[#8C8C96] hover:text-[#F2F2F5]"
                 >
                   Clear
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 space-y-2.5">
+            <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-2.5">
               {pageStatements.map((st) => {
                 const currentVal = psychometricAnswers[String(st.id)];
                 return (
                   <div
                     key={st.id}
-                    className="rounded-xl border border-white/[0.07] bg-[#0B1024]/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="border border-[#25252B] bg-[#17171B] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="font-mono text-[10px] text-[#9B8CFF]">
+                      <div className="font-mono text-[10px] text-[#8C8C96]">
                         Q{String(st.id).padStart(2, "0")} · {st.trait}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#F5F6FF] leading-snug">
+                      <p className="mt-0.5 text-xs text-[#F2F2F5] leading-snug">
                         {st.text}
                       </p>
                     </div>
@@ -416,10 +387,10 @@ export function Phase3BoardroomView() {
                           key={n}
                           type="button"
                           onClick={() => setPsychometricAnswer(st.id, n)}
-                          className={`h-8 w-8 rounded-lg border font-mono text-xs font-bold transition-colors ${
+                          className={`h-8 w-8 border font-mono text-xs font-semibold transition-colors ${
                             currentVal === n
-                              ? "border-[#48C8FF] bg-[#48C8FF] text-[#080B18]"
-                              : "border-white/[0.1] bg-[#141B38] text-[#C8D0E8] hover:border-[#9B8CFF]/50"
+                              ? "border-[#F2F2F5] bg-[#F2F2F5] text-[#0A0A0C]"
+                              : "border-[#25252B] bg-[#111114] text-[#CACAD2] hover:border-[#4B4B56]"
                           }`}
                         >
                           {n}
@@ -431,15 +402,14 @@ export function Phase3BoardroomView() {
               })}
             </div>
 
-            {/* Pagination Footer */}
-            <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2.5 shrink-0">
+            <div className="flex items-center justify-between border-t border-[#25252B] px-5 py-2.5 shrink-0">
               <button
                 type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-[#F5F6FF] hover:bg-white/5 disabled:opacity-40"
+                className="inline-flex items-center gap-1 border border-[#25252B] px-3 py-1.5 text-xs text-[#F2F2F5] hover:border-[#4B4B56] disabled:opacity-40"
               >
-                <ChevronLeft className="h-3.5 w-3.5" /> Prev 10
+                <ChevronLeft className="h-3.5 w-3.5" /> Prev
               </button>
               <div className="flex items-center gap-1">
                 {[0, 1, 2, 3, 4, 5].map((pIdx) => (
@@ -447,10 +417,10 @@ export function Phase3BoardroomView() {
                     key={pIdx}
                     type="button"
                     onClick={() => setPage(pIdx)}
-                    className={`h-7 w-7 rounded-md font-mono text-xs ${
+                    className={`h-7 w-7 font-mono text-xs ${
                       page === pIdx
-                        ? "bg-[#9B8CFF] text-[#080B18] font-bold"
-                        : "bg-white/5 text-[#929BB5] hover:text-[#F5F6FF]"
+                        ? "bg-[#F2F2F5] text-[#0A0A0C] font-bold"
+                        : "border border-[#25252B] text-[#8C8C96] hover:text-[#F2F2F5]"
                     }`}
                   >
                     {pIdx + 1}
@@ -461,50 +431,51 @@ export function Phase3BoardroomView() {
                 type="button"
                 disabled={page === 5}
                 onClick={() => setPage((p) => Math.min(5, p + 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-[#F5F6FF] hover:bg-white/5 disabled:opacity-40"
+                className="inline-flex items-center gap-1 border border-[#25252B] px-3 py-1.5 text-xs text-[#F2F2F5] hover:border-[#4B4B56] disabled:opacity-40"
               >
-                Next 10 <ChevronRight className="h-3.5 w-3.5" />
+                Next <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </section>
 
-          {/* Right 5 Cols: Consistency Index %, 6-Trait Bars & Contradictions Detector */}
-          <section className="lg:col-span-5 min-h-[340px] lg:min-h-0 aurora-panel rounded-2xl p-4 flex flex-col gap-3 overflow-hidden">
+          <CornerBracketFrame
+            className="lg:col-span-5 min-h-[340px] lg:min-h-0 flex flex-col overflow-hidden"
+            innerClassName="p-5 flex-1 min-h-0 flex flex-col gap-4"
+          >
             <div className="flex items-center justify-between shrink-0">
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#F5F6FF]">
-                  Live Consistency Index
+                <h2 className="font-display text-sm font-semibold text-[#F2F2F5]">
+                  Consistency Index
                 </h2>
-                <p className="text-[11px] text-[#929BB5]">
-                  Cross-checks mirrored pairs (Q1–30 vs Q31–60)
+                <p className="text-[11px] text-[#8C8C96]">
+                  Mirrored pair audit (Q1–30 vs Q31–60)
                 </p>
               </div>
               <div
                 className={`font-mono text-3xl font-bold tabular-nums ${
                   (audit?.consistency_index ?? 100) >= 85
-                    ? "text-[#B9F36A]"
+                    ? "text-[#10B981]"
                     : (audit?.consistency_index ?? 100) >= 70
-                      ? "text-[#FBBF24]"
-                      : "text-rose-400"
+                      ? "text-[#F59E0B]"
+                      : "text-[#F43F5E]"
                 }`}
               >
                 {audit?.consistency_index ?? 100}%
               </div>
             </div>
 
-            {/* 6-Trait Profile Bars */}
-            <div className="space-y-2 shrink-0 border-y border-white/[0.07] py-3">
+            <div className="space-y-2.5 shrink-0 border-y border-[#25252B] py-4">
               {(audit?.traits ?? []).map((t) => (
                 <div key={t.trait}>
                   <div className="flex justify-between text-[11px] mb-1">
-                    <span className="text-[#D2DAF0]">{t.trait}</span>
-                    <span className="font-mono font-semibold text-[#48C8FF] tabular-nums">
+                    <span className="text-[#CACAD2]">{t.trait}</span>
+                    <span className="font-mono font-semibold text-[#F2F2F5] tabular-nums">
                       {t.score}%
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                  <div className="h-1.5 bg-[#1D1D22] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#9B8CFF] to-[#48C8FF]"
+                      className="h-full bg-[#F2F2F5] transition-all duration-300"
                       style={{ width: `${t.score}%` }}
                     />
                   </div>
@@ -512,52 +483,43 @@ export function Phase3BoardroomView() {
               ))}
             </div>
 
-            {/* Contradictory Pairs Detector (Scrollable) */}
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between mb-2 shrink-0">
-                <span className="font-mono text-[10.5px] text-[#929BB5]">
-                  CONTRADICTORY PAIRS DETECTOR
-                </span>
-                <span className="font-mono text-[10.5px] text-[#FBBF24]">
+              <div className="flex items-center justify-between mb-2 shrink-0 font-mono text-[10.5px]">
+                <span className="text-[#8C8C96] uppercase">Contradictory Pairs</span>
+                <span className="text-[#F59E0B]">
                   {audit?.contradictions.length ?? 0} flagged
                 </span>
               </div>
-
-              <div className="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-2 pr-0.5">
+              <div className="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-2">
                 {!audit || audit.contradictions.length === 0 ? (
-                  <div className="rounded-xl border border-[#B9F36A]/30 bg-[#B9F36A]/10 p-3 flex items-start gap-2 text-xs text-[#B9F36A]">
+                  <div className="border border-[#10B981]/35 bg-[#10B981]/10 p-3 flex items-start gap-2 text-xs text-[#10B981]">
                     <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>
-                      {audit?.summary ??
-                        "Zero contradictions detected across your answered pairs. Try rating mirrored statements on Pages 4–6 to stress-test consistency."}
-                    </span>
+                    <span>{audit?.summary ?? "Zero contradictions flagged."}</span>
                   </div>
                 ) : (
                   audit.contradictions.map((c) => (
                     <div
                       key={c.pair_label}
-                      className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 space-y-1.5 text-[11px]"
+                      className="border border-[#F43F5E]/35 bg-[#F43F5E]/10 p-3 space-y-1 text-[11px]"
                     >
-                      <div className="flex items-center justify-between font-mono text-rose-300 font-semibold">
+                      <div className="flex items-center justify-between font-mono text-[#F43F5E] font-semibold">
                         <span className="inline-flex items-center gap-1">
                           <AlertTriangle className="h-3.5 w-3.5" /> {c.pair_label}
                         </span>
                         <span>{c.severity}</span>
                       </div>
-                      <div className="text-[#E2E8F8]">
-                        <strong>Q{c.statement_a_id} ({c.score_a}/5):</strong>{" "}
-                        {c.statement_a}
+                      <div className="text-[#F2F2F5]">
+                        Q{c.statement_a_id} ({c.score_a}/5): {c.statement_a}
                       </div>
-                      <div className="text-[#C8D0E8]">
-                        <strong>Q{c.statement_b_id} ({c.score_b}/5):</strong>{" "}
-                        {c.statement_b}
+                      <div className="text-[#CACAD2]">
+                        Q{c.statement_b_id} ({c.score_b}/5): {c.statement_b}
                       </div>
                     </div>
                   ))
                 )}
               </div>
             </div>
-          </section>
+          </CornerBracketFrame>
         </div>
       )}
     </div>

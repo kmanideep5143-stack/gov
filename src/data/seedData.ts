@@ -14,8 +14,8 @@ import type {
 export const INITIAL_SYLLABUS_TOPICS: SyllabusTopic[] = [
   {
     id: "quant-di-caselet",
-    subject: "Quantitative Aptitude",
-    title: "Data Interpretation & Caselets",
+    subject: "Data Interpretation",
+    title: "Tabular, Missing & Caselet DI",
     track: "SBI_PO",
     mastery_pct: 58,
     accuracy_pct: 64,
@@ -47,6 +47,33 @@ $$\\text{Percentage Change} = \\frac{V_2 - V_1}{V_1} \\times 100, \\qquad \\text
 ### 3. Topper Two-Pass DI Protocol
 - **Pass 1 (15 seconds):** Scan column totals, units (in lakhs vs crores), and note footnotes.
 - **Pass 2 (40s/Q):** Solve ratio & direct-difference items first; mark multi-variable weighted averages for Pass 2 revisit.`,
+  },
+  {
+    id: "di-radar-funnel",
+    subject: "Data Interpretation",
+    title: "Pie, Radar & Probability DI Sets",
+    track: "SBI_PO",
+    mastery_pct: 51,
+    accuracy_pct: 60,
+    avg_solve_sec: 81,
+    target_solve_sec: 55,
+    diagnosis: "CRITICAL_WEAK",
+    ai_vaulted: false,
+    due_reviews: 3,
+    subtopics: [
+      "Double Pie Degree-to-% Conversion",
+      "Funnel Conversion Drop-offs",
+      "Time-Work Based DI",
+      "Mensuration Data Graphs",
+    ],
+    lesson_markdown: `## Mains-Grade Pie, Funnel & Variable DI
+
+Convert degree distributions directly using the anchor:
+
+$$360^\\circ = 100\\% \\implies 18^\\circ = 5\\%, \\quad 3.6^\\circ = 1\\%$$
+
+### Skip-in-15s Trigger
+If a double pie chart leaves **both** totals as variables without a direct difference bridge, mark for Pass 2 revisit immediately.`,
   },
   {
     id: "quant-arithmetic-mix",
@@ -255,7 +282,7 @@ In SSC CGL Tier-II (45 questions × 3 marks = **135 marks**), careless sign-off 
   },
   {
     id: "ga-banking-rbi",
-    subject: "General & Financial Awareness",
+    subject: "Banking & GA",
     title: "RBI Monetary Policy, Basel III & Banking",
     track: "SBI_PO",
     mastery_pct: 49,
@@ -284,8 +311,8 @@ $$\\text{SDF (Floor)} < \\text{Repo Rate (Policy)} < \\text{MSF / Bank Rate (Cei
   },
   {
     id: "ga-polity-ap",
-    subject: "General & Financial Awareness",
-    title: "Indian Polity, Economy & AP Reorganization",
+    subject: "APPSC & Computer",
+    title: "AP Reorganization Act & State Economy",
     track: "SSC_CGL",
     mastery_pct: 62,
     accuracy_pct: 69,
@@ -295,10 +322,10 @@ $$\\text{SDF (Floor)} < \\text{Repo Rate (Policy)} < \\text{MSF / Bank Rate (Cei
     ai_vaulted: true,
     due_reviews: 4,
     subtopics: [
-      "Constitutional Articles & Amendments",
-      "Union Budget & Fiscal Deficit",
       "AP Reorganization Act 2014",
-      "AP Economic Survey & Welfare Schemes",
+      "Polavaram Section 90 Provisions",
+      "AP Economic Survey & Corridors",
+      "Indian Polity Core Articles",
     ],
     lesson_markdown: `## Dual-Track GS: SSC Polity + APPSC State Governance
 
@@ -308,6 +335,33 @@ Unifies Central SSC CGL General Awareness with **APPSC Group-I & Group-II** Andh
 - **Art. 110:** Money Bill · **Art. 112:** Annual Financial Statement (Union Budget)
 - **Art. 280:** Finance Commission · **Art. 324:** Election Commission of India
 - **AP Reorganization Act (2014):** Polavaram National Project (Sec. 90), Special Category / Revenue Deficit provisions, Krishna & Godavari River Management Boards.`,
+  },
+  {
+    id: "comp-ssc-tier2",
+    subject: "APPSC & Computer",
+    title: "Computer Knowledge (SSC T2 & CPT)",
+    track: "SSC_CGL",
+    mastery_pct: 84,
+    accuracy_pct: 88,
+    avg_solve_sec: 16,
+    target_solve_sec: 20,
+    diagnosis: "OPTIMAL",
+    ai_vaulted: true,
+    due_reviews: 1,
+    subtopics: [
+      "CPU Registers & Cache Hierarchy",
+      "OSI 7-Layer & TCP/IP",
+      "MS Excel Shortcuts & Formulas",
+      "Cybersecurity & Malware Types",
+    ],
+    lesson_markdown: `## SSC CGL Tier-II Computer Qualifying Module (60 Marks)
+
+Qualifying cutoff for UR is **30% (18/60)**, with higher cutoff thresholds for CPT posts (ASO CSS/MEA, GST Inspector).
+
+### Fast-Recall Exam Table
+- **Fastest Memory:** CPU Registers → L1/L2 Cache → SRAM → DRAM → NVMe SSD
+- **Key Ports:** HTTP \`80\`, HTTPS \`443\`, SSH \`22\`, DNS \`53\`, SMTP \`25\`
+- **Excel Absolute Reference:** Press \`F4\` to toggle \`$A$1\` locking.`,
   },
 ];
 

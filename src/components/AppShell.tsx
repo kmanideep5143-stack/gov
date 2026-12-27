@@ -1,80 +1,65 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Activity,
-  BookOpen,
   Briefcase,
   Command,
-  Crosshair,
-  Flame,
-  GraduationCap,
-  LayoutDashboard,
-  Loader2,
-  Menu,
-  Play,
+  FileStack,
+  FolderOpen,
+  Home,
   Search,
-  Timer,
+  Target,
   Users,
-  X,
-  Zap,
 } from "lucide-react";
 import { useGovPrep } from "../context/GovPrepContext";
+import { WaterlineNavbar, type WaterlineTab } from "./WaterlineNavbar";
 import type { ExamCode } from "../types";
 
-const NAV_ITEMS = [
-  { path: "/", label: "Command Center", icon: LayoutDashboard },
-  { path: "/syllabus", label: "Knowledge Map", icon: BookOpen },
-  { path: "/warmup", label: "Warmup Arcade", icon: Zap },
-  { path: "/practice", label: "Speed Arena", icon: Timer },
-  { path: "/practice/triage", label: "Skip-in-15s Triage", icon: Crosshair },
-  { path: "/progress", label: "Intelligence Heatmap", icon: Activity },
-  { path: "/phase3", label: "Phase-III Boardroom", icon: Users },
-  { path: "/jobs", label: "Govt Job Radar", icon: Briefcase },
+const TOP_TABS: WaterlineTab[] = [
+  { path: "/", label: "Home", icon: Home },
+  { path: "/vault", label: "Vault", icon: FolderOpen },
+  { path: "/train", label: "Train", icon: Target },
+  { path: "/mocks", label: "Mocks", icon: FileStack },
+  { path: "/phase3", label: "Phase-III", icon: Users },
+  { path: "/jobs", label: "Jobs", icon: Briefcase },
 ];
 
-const CBT_DOCK: Array<{
-  code: ExamCode;
-  label: string;
-  meta: string;
-  accent: string;
-}> = [
-  { code: "SBI_PO_PRE", label: "SBI PO Pre", meta: "60m · 3 Sec", accent: "text-[#48C8FF]" },
-  { code: "SBI_PO_MAINS", label: "SBI PO Mains", meta: "CBT + Essay", accent: "text-[#9B8CFF]" },
-  { code: "SSC_CGL_T1", label: "SSC CGL T1", meta: "60m · Speed", accent: "text-[#B9F36A]" },
-  { code: "SSC_CGL_T2", label: "SSC CGL T2", meta: "CBT + DEST", accent: "text-[#FBBF24]" },
+const QUICK_MOCKS: Array<{ code: ExamCode; label: string; meta: string }> = [
+  { code: "SBI_PO_PRE", label: "SBI PO Prelims", meta: "60m · 3 Sections · Light iON" },
+  { code: "SBI_PO_MAINS", label: "SBI PO Mains", meta: "Calc + Descriptive Essay" },
+  { code: "SSC_CGL_T1", label: "SSC CGL Tier-1", meta: "60m · Speed CBT" },
+  { code: "SSC_CGL_T2", label: "SSC CGL Tier-2", meta: "Computer + 15m DEST" },
 ];
 
-function getBreadcrumb(route: string): string {
-  if (route === "/") return "Command Center";
-  if (route === "/syllabus") return "Knowledge Map & AI Vault";
-  if (route === "/warmup") return "15-Min Warmup Arcade";
-  if (route === "/practice") return "Speed Arena";
-  if (route === "/practice/triage") return "Skip-in-15s Triage";
-  if (route === "/progress") return "Intelligence Heatmap";
-  if (route === "/phase3") return "SBI PO Phase-III Boardroom";
-  if (route === "/jobs") return "Govt Job Radar · AP + Central";
-  if (route.startsWith("/analytics/")) return "Post-Mock Analytics";
-  return "Exam Intelligence";
+function resolveActiveTab(route: string): string {
+  if (route === "/vault" || route === "/syllabus") return "/vault";
+  if (route.startsWith("/train") || route === "/warmup" || route.startsWith("/practice")) {
+    return "/train";
+  }
+  if (route.startsWith("/mocks") || route === "/progress" || route.startsWith("/analytics/")) {
+    return "/mocks";
+  }
+  if (route === "/phase3") return "/phase3";
+  if (route === "/jobs") return "/jobs";
+  return "/";
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     route,
     navigate,
-    streak,
-    xp,
     topics,
     paletteOpen,
     setPaletteOpen,
     setSelectedTopicId,
     launchAdaptiveMock,
-    launchingMock,
     toast,
   } = useGovPrep();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const activeTabPath = resolveActiveTab(route);
+  const isVaultDesk = activeTabPath === "/vault";
 
   const paletteActions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -85,30 +70,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       subtitle: string;
       run: () => void;
     }> = [
-      ...NAV_ITEMS.map((item) => ({
-        id: `nav-${item.path}`,
+      ...TOP_TABS.map((t) => ({
+        id: `nav-${t.path}`,
         group: "Navigate",
-        title: item.label,
-        subtitle: item.path,
-        run: () => navigate(item.path),
+        title: t.label,
+        subtitle: t.path,
+        run: () => navigate(t.path),
       })),
-      ...CBT_DOCK.map((dock) => ({
-        id: `mock-${dock.code}`,
-        group: "Launch Adaptive CBT Mock",
-        title: `Start ${dock.label}`,
-        subtitle: `${dock.code} · ${dock.meta}`,
+      ...QUICK_MOCKS.map((m) => ({
+        id: `mock-${m.code}`,
+        group: "Launch CBT Mock",
+        title: m.label,
+        subtitle: m.meta,
         run: () => {
-          void launchAdaptiveMock(dock.code);
+          void launchAdaptiveMock(m.code);
         },
       })),
-      ...topics.map((t) => ({
-        id: `topic-${t.id}`,
-        group: "Syllabus & AI Vault",
-        title: t.title,
-        subtitle: `${t.subject} · ${t.track} · ${t.mastery_pct}% mastery`,
+      ...topics.map((topic) => ({
+        id: `topic-${topic.id}`,
+        group: "Vault Chapter",
+        title: topic.title,
+        subtitle: `${topic.subject} · ${topic.mastery_pct}% mastery`,
         run: () => {
-          setSelectedTopicId(t.id);
-          navigate("/syllabus");
+          setSelectedTopicId(topic.id);
+          navigate("/vault");
         },
       })),
     ];
@@ -156,275 +141,113 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [paletteOpen, paletteActions, selectedIndex, setPaletteOpen]);
 
-  const SidebarBody = (
-    <div className="flex h-full flex-col justify-between bg-[#0B1022]/95 border-r border-white/[0.07] px-3 py-3.5">
-      <div className="flex flex-col gap-4 min-h-0">
-        {/* Brand Wordmark */}
-        <div className="flex items-center justify-between px-2">
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/");
-              setMobileMenuOpen(false);
-            }}
-            className="flex items-center gap-2.5 text-left group focus:outline-none"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#9B8CFF] via-[#6D6BFF] to-[#48C8FF] text-[#080B18] shadow-md shadow-[#9B8CFF]/20">
-              <GraduationCap className="h-4.5 w-4.5 stroke-[2.2]" />
-            </div>
-            <div className="leading-tight">
-              <div className="font-display text-sm font-bold tracking-tight text-[#F5F6FF] whitespace-nowrap">
-                GOVPREP
-              </div>
-              <div className="font-mono text-[10px] tracking-wider text-[#929BB5] whitespace-nowrap">
-                EXAM INTELLIGENCE
-              </div>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden rounded-md p-1.5 text-[#929BB5] hover:bg-white/5 hover:text-[#F5F6FF]"
-            aria-label="Close navigation"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex flex-col gap-0.5 overflow-y-auto thin-scroll pr-0.5">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.path === "/"
-                ? route === "/"
-                : item.path === "/practice"
-                  ? route === "/practice"
-                  : route.startsWith(item.path) ||
-                    (item.path === "/progress" && route.startsWith("/analytics/"));
-
-            return (
-              <button
-                key={item.path}
-                type="button"
-                onClick={() => {
-                  navigate(item.path);
-                  setMobileMenuOpen(false);
-                }}
-                className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                  active
-                    ? "text-[#F5F6FF]"
-                    : "text-[#929BB5] hover:bg-white/[0.04] hover:text-[#F5F6FF]"
-                }`}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="activeNavIndicator"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#9B8CFF]/18 via-[#9B8CFF]/10 to-transparent border border-[#9B8CFF]/25"
-                  />
-                )}
-                <Icon
-                  className={`relative z-10 h-3.5 w-3.5 shrink-0 ${
-                    active ? "text-[#9B8CFF]" : "text-[#929BB5]"
-                  }`}
-                />
-                <span className="relative z-10 truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Adaptive CBT Launch Dock */}
-      <div className="pt-3 border-t border-white/[0.07] shrink-0">
-        <div className="mb-2 flex items-center justify-between px-1">
-          <span className="font-mono text-[10px] font-medium text-[#929BB5] tracking-wider">
-            ADAPTIVE CBT DOCK
-          </span>
-          <span className="font-mono text-[10px] text-[#48C8FF]">TCS iON</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {CBT_DOCK.map((dock) => {
-            const isBusy = launchingMock === dock.code;
-            return (
-              <button
-                key={dock.code}
-                type="button"
-                disabled={launchingMock !== null}
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  void launchAdaptiveMock(dock.code);
-                }}
-                className="group flex flex-col items-start rounded-lg border border-white/[0.07] bg-[#131932]/80 px-2 py-1.5 text-left transition-all hover:border-[#9B8CFF]/40 hover:bg-[#192142] disabled:opacity-60"
-              >
-                <div className="flex w-full items-center justify-between gap-1">
-                  <span className={`font-display text-[11px] font-semibold ${dock.accent} whitespace-nowrap`}>
-                    {dock.label}
-                  </span>
-                  {isBusy ? (
-                    <Loader2 className="h-3 w-3 animate-spin text-[#9B8CFF]" />
-                  ) : (
-                    <Play className="h-2.5 w-2.5 text-[#929BB5] opacity-70 group-hover:text-[#F5F6FF] group-hover:opacity-100" />
-                  )}
-                </div>
-                <span className="font-mono text-[9.5px] text-[#929BB5] whitespace-nowrap">
-                  {dock.meta}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="aurora-canvas min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row text-[#F5F6FF]">
-      {/* Fixed Desktop Sidebar (240px) */}
-      <aside className="hidden lg:block w-[240px] h-screen shrink-0">
-        {SidebarBody}
-      </aside>
+    <div
+      className={`min-h-screen lg:h-screen lg:overflow-hidden flex flex-col text-[#F2F2F5] transition-colors duration-300 ${
+        isVaultDesk ? "drafting-dot-desk" : "obsidian-hatch"
+      }`}
+    >
+      {/* Minimal Floating Top Header: Wordmark | WebGL Waterline Navbar | ⌘K Pill */}
+      <header className="h-[68px] shrink-0 flex items-center justify-between gap-4 px-5 lg:px-8 relative z-30">
+        {/* Left: Minimal Wordmark */}
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus:outline-none group"
+        >
+          <span className="font-display text-sm font-bold tracking-[0.06em] text-[#F2F2F5]">
+            GOVPREP
+          </span>
+          <span className="hidden xl:inline font-mono text-[10px] tracking-[0.14em] text-[#8C8C96]">
+            EXAM INTELLIGENCE
+          </span>
+        </button>
 
-      {/* Mobile Drawer */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex lg:hidden bg-black/65 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
+        {/* Center: Floating WebGL Liquid Water Navbar (6 Single-Purpose Tabs) */}
+        <div className="flex justify-center min-w-0">
+          <WaterlineNavbar
+            tabs={TOP_TABS}
+            activePath={activeTabPath}
+            onSelect={(path) => navigate(path)}
+          />
+        </div>
+
+        {/* Right: Quiet ⌘K Command Palette Pill */}
+        <div className="flex items-center justify-end shrink-0">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-[#25252B] bg-[#111114]/80 px-3 py-1.5 text-xs text-[#8C8C96] backdrop-blur-md transition-colors hover:border-[#35353E] hover:text-[#F2F2F5] whitespace-nowrap shrink-0"
           >
-            <motion.div
-              initial={{ x: -250 }}
-              animate={{ x: 0 }}
-              exit={{ x: -250 }}
-              transition={{ type: "spring", stiffness: 360, damping: 32 }}
-              className="w-[250px] h-full"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {SidebarBody}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Index</span>
+            <kbd className="inline-flex items-center gap-0.5 rounded-full bg-[#1D1D22] border border-[#25252B] px-1.5 py-0.5 font-mono text-[10px] text-[#CACAD2]">
+              <Command className="h-2.5 w-2.5" />K
+            </kbd>
+          </button>
+        </div>
+      </header>
 
-      {/* Main Column */}
-      <div className="flex flex-1 flex-col min-w-0 lg:h-screen lg:overflow-hidden">
-        {/* Compact 48px Top Breadcrumb Header */}
-        <header className="h-12 shrink-0 flex items-center justify-between gap-4 border-b border-white/[0.07] bg-[#0B1022]/80 px-4 backdrop-blur-md">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded-md p-1.5 text-[#929BB5] hover:bg-white/5 hover:text-[#F5F6FF]"
-              aria-label="Open navigation"
-            >
-              <Menu className="h-4.5 w-4.5" />
-            </button>
-            <div className="flex items-center gap-2 text-xs min-w-0">
-              <button
-                type="button"
-                onClick={() => navigate("/")}
-                className="font-mono text-[#929BB5] hover:text-[#F5F6FF] whitespace-nowrap shrink-0"
-              >
-                GOVPREP
-              </button>
-              <span className="text-white/20">/</span>
-              <span className="font-display font-semibold text-[#F5F6FF] truncate">
-                {getBreadcrumb(route)}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 shrink-0">
-            {/* Compact inline streak/XP metadata (unboxed clean typography) */}
-            <div className="hidden sm:flex items-center gap-2.5 text-xs font-mono tabular-nums text-[#929BB5]">
-              <span className="inline-flex items-center gap-1 text-[#B9F36A]">
-                <Flame className="h-3.5 w-3.5" />
-                {streak}d streak
-              </span>
-              <span className="text-white/20">·</span>
-              <span className="text-[#F5F6FF]">{xp.toLocaleString()} XP</span>
-              <span className="text-white/20">·</span>
-              <span className="text-[#FBBF24]">AP · Jun ’27</span>
-            </div>
-
-            {/* Cmd+K Command Palette Button */}
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-white/[0.09] bg-[#141A33] px-2.5 py-1.5 text-xs text-[#929BB5] transition-colors hover:border-[#9B8CFF]/40 hover:text-[#F5F6FF] whitespace-nowrap shrink-0"
-            >
-              <Search className="h-3.5 w-3.5 text-[#9B8CFF]" />
-              <span className="hidden md:inline">Quick Jump</span>
-              <kbd className="inline-flex items-center gap-0.5 rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#F5F6FF]">
-                <Command className="h-2.5 w-2.5" />K
-              </kbd>
-            </button>
-          </div>
-        </header>
-
-        {/* Zero-Scroll Workspace Container on Desktop */}
-        <main className="flex-1 min-h-0 p-3 lg:p-3.5 lg:overflow-hidden">
+      {/* Spacious Focused Workspace (Zero Outer Page Scroll on Desktop) */}
+      <main className="flex-1 min-h-0 px-5 lg:px-8 pb-5 lg:pb-6 lg:overflow-hidden flex flex-col">
+        <div className="mx-auto w-full max-w-[1380px] flex-1 min-h-0 flex flex-col">
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
 
-      {/* Global Toast Notification */}
+      {/* Minimal Monochrome Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-4 right-4 z-50 rounded-xl border border-[#9B8CFF]/35 bg-[#121833]/95 px-4 py-2.5 text-xs font-medium text-[#F5F6FF] shadow-xl backdrop-blur-md"
+            exit={{ opacity: 0, y: 10 }}
+            className="fixed bottom-5 right-5 z-50 border border-[#35353E] bg-[#17171B]/95 px-4 py-2.5 text-xs font-medium text-[#F2F2F5] shadow-2xl backdrop-blur-md"
           >
             {toast}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Global Cmd+K Command Palette */}
+      {/* Global ⌘K Command Palette */}
       <AnimatePresence>
         {paletteOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 pt-[12vh] px-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 pt-[13vh] px-4 backdrop-blur-sm"
             onClick={() => setPaletteOpen(false)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: -8 }}
+              initial={{ opacity: 0, scale: 0.97, y: -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: -8 }}
-              transition={{ duration: 0.16 }}
+              exit={{ opacity: 0, scale: 0.97, y: -6 }}
+              transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/[0.12] bg-[#10162E] shadow-2xl"
+              className="w-full max-w-xl overflow-hidden border border-[#35353E] bg-[#111114] shadow-2xl"
             >
-              <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3">
-                <Search className="h-4 w-4 text-[#9B8CFF]" />
+              <div className="flex items-center gap-3 border-b border-[#25252B] px-4 py-3">
+                <Search className="h-4 w-4 text-[#8C8C96]" />
                 <input
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Jump to view, launch SBI PO / SSC CGL CBT mock, or open a syllabus chapter..."
-                  className="w-full bg-transparent text-sm text-[#F5F6FF] placeholder-[#929BB5] focus:outline-none"
+                  placeholder="Jump to tab, launch SBI/SSC mock, or open a Vault chapter..."
+                  className="w-full bg-transparent text-sm text-[#F2F2F5] placeholder-[#8C8C96] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setPaletteOpen(false)}
-                  className="rounded-md px-1.5 py-0.5 font-mono text-[10px] text-[#929BB5] hover:bg-white/10"
+                  className="border border-[#25252B] px-1.5 py-0.5 font-mono text-[10px] text-[#8C8C96] hover:text-[#F2F2F5]"
                 >
                   ESC
                 </button>
               </div>
               <div className="max-h-[340px] overflow-y-auto thin-scroll p-2">
                 {paletteActions.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#929BB5]">
-                    No matching modules, mocks, or chapters found.
+                  <div className="py-8 text-center text-xs text-[#8C8C96]">
+                    No matching modules or chapters.
                   </div>
                 ) : (
                   paletteActions.map((item, idx) => (
@@ -437,21 +260,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setPaletteOpen(false);
                         setQuery("");
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors ${
+                      className={`flex w-full items-center justify-between px-3 py-2.5 text-left transition-colors ${
                         idx === selectedIndex
-                          ? "bg-[#9B8CFF]/18 text-[#F5F6FF]"
-                          : "text-[#C6CFE8] hover:bg-white/[0.04]"
+                          ? "bg-[#1D1D22] text-[#F2F2F5]"
+                          : "text-[#CACAD2] hover:bg-[#17171B]"
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-medium truncate">
                           {item.title}
                         </div>
-                        <div className="font-mono text-[10.5px] text-[#929BB5] truncate">
+                        <div className="font-mono text-[10.5px] text-[#8C8C96] truncate">
                           {item.subtitle}
                         </div>
                       </div>
-                      <span className="ml-3 shrink-0 font-mono text-[10px] text-[#9B8CFF]">
+                      <span className="ml-3 shrink-0 font-mono text-[10px] text-[#8C8C96] uppercase">
                         {item.group}
                       </span>
                     </button>

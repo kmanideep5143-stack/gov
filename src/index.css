@@ -3,19 +3,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #080B18;
-  --color-surface-1: #10152A;
-  --color-surface-2: #171D35;
-  --color-violet-accent: #9B8CFF;
-  --color-cyan-accent: #48C8FF;
-  --color-lime-accent: #B9F36A;
-  --color-amber-accent: #FBBF24;
-  --color-ink: #F5F6FF;
-  --color-ink-muted: #929BB5;
+  --color-obsidian: #0A0A0C;
+  --color-paper: #111114;
+  --color-card: #17171B;
+  --color-raised: #1D1D22;
+  --color-hairline: #25252B;
+  --color-hairline-strong: #35353E;
+  --color-ink: #F2F2F5;
+  --color-ink-soft: #CACAD2;
+  --color-ink-muted: #8C8C96;
+
+  --color-emerald-sig: #10B981;
+  --color-amber-sig: #F59E0B;
+  --color-sky-sig: #38BDF8;
+  --color-rose-sig: #F43F5E;
 }
 
 @layer base {
@@ -24,8 +29,8 @@
   #root {
     height: 100%;
     font-family: var(--font-sans);
-    background-color: #080B18;
-    color: #F5F6FF;
+    background-color: #0A0A0C;
+    color: #F2F2F5;
   }
 
   h1,
@@ -36,43 +41,67 @@
     text-wrap: balance;
   }
 
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Aurora Intelligence Background Grid + Subtle Ambient Glows */
-.aurora-canvas {
-  background-color: #080B18;
+/* Signature Architectural Drafting Hatch Canvas (#0A0A0C) */
+.obsidian-hatch {
+  background-color: #0A0A0C;
   background-image:
-    radial-gradient(ellipse 60% 45% at 15% 0%, rgba(155, 140, 255, 0.11), transparent 65%),
-    radial-gradient(ellipse 50% 40% at 88% 8%, rgba(72, 200, 255, 0.08), transparent 60%),
-    radial-gradient(ellipse 40% 35% at 50% 100%, rgba(185, 243, 106, 0.045), transparent 65%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    radial-gradient(ellipse 55% 40% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 65%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.038) 0 1px,
+      transparent 1px 10px
+    );
 }
 
-/* Glass Panel Surface (Single Elevation Depth) */
+/* Dotted Drafting Desk (22px subtle dot grid) for Vault */
+.drafting-dot-desk {
+  background-color: #0C0C0F;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Clean Obsidian Surface Panels (Single-elevation monochrome matte) */
+.obsidian-panel {
+  background-color: #111114;
+  border: 1px solid #25252B;
+}
+
+.obsidian-card {
+  background-color: #17171B;
+  border: 1px solid #25252B;
+}
+
+.obsidian-raised {
+  background-color: #1D1D22;
+  border: 1px solid #35353E;
+}
+
+/* Legacy aurora alias mapped cleanly to obsidian monochrome so reused panels harmonize immediately */
 .aurora-panel {
-  background: linear-gradient(165deg, rgba(23, 29, 53, 0.82) 0%, rgba(16, 21, 42, 0.88) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-    0 12px 32px -12px rgba(2, 5, 16, 0.65);
-  backdrop-filter: blur(14px);
+  background-color: #141418;
+  border: 1px solid #25252B;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
 }
 
 .aurora-panel-subtle {
-  background: rgba(16, 21, 42, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  background-color: #111114;
+  border: 1px solid #25252B;
 }
 
-/* Custom Slim Scrollbars */
+/* Slim Obsidian Scrollbars strictly for internal scrollable containers */
 .thin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(155, 140, 255, 0.28) transparent;
+  scrollbar-color: rgba(140, 140, 150, 0.28) transparent;
 }
 
 .thin-scroll::-webkit-scrollbar {
@@ -85,12 +114,12 @@
 }
 
 .thin-scroll::-webkit-scrollbar-thumb {
-  background: rgba(146, 155, 181, 0.24);
+  background: rgba(140, 140, 150, 0.25);
   border-radius: 9999px;
 }
 
 .thin-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(155, 140, 255, 0.5);
+  background: rgba(242, 242, 245, 0.42);
 }
 
 .thin-scroll-light {
@@ -112,66 +141,41 @@
   border-radius: 9999px;
 }
 
-/* Orbital Sphere Animations */
-@keyframes orbit-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* 3D Perspective helpers for Frosted GlassFolder Cards */
+.perspective-folder {
+  perspective: 1100px;
 }
 
-@keyframes orbit-reverse {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
+.preserve-3d {
+  transform-style: preserve-3d;
 }
 
-.animate-orbit-slow {
-  animation: orbit-slow 24s linear infinite;
-}
-
-.animate-orbit-reverse {
-  animation: orbit-reverse 18s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-orbit-slow,
-  .animate-orbit-reverse {
-    animation: none;
-  }
-}
-
-/* Markdown & KaTeX Typography in Dark Lesson Reader */
+/* Markdown & KaTeX Typography in Slide-Over Obsidian Lesson Drawer */
 .govprep-prose h1,
 .govprep-prose h2,
 .govprep-prose h3 {
   font-family: var(--font-display);
-  color: #F5F6FF;
+  color: #F2F2F5;
   font-weight: 600;
-  margin-top: 1.1rem;
+  margin-top: 1.15rem;
   margin-bottom: 0.45rem;
 }
 
 .govprep-prose h2 {
   font-size: 1.05rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding-bottom: 0.3rem;
+  border-bottom: 1px solid #25252B;
+  padding-bottom: 0.35rem;
 }
 
 .govprep-prose h3 {
-  font-size: 0.94rem;
-  color: #48C8FF;
+  font-size: 0.92rem;
+  color: #CACAD2;
 }
 
 .govprep-prose p {
   font-size: 0.875rem;
   line-height: 1.65;
-  color: #D6DCF0;
+  color: #CACAD2;
   margin-bottom: 0.65rem;
 }
 
@@ -180,7 +184,7 @@
   padding-left: 1.25rem;
   margin-bottom: 0.75rem;
   font-size: 0.875rem;
-  color: #D6DCF0;
+  color: #CACAD2;
 }
 
 .govprep-prose ul {
@@ -197,22 +201,23 @@
 }
 
 .govprep-prose strong {
-  color: #F5F6FF;
+  color: #F2F2F5;
   font-weight: 600;
 }
 
 .govprep-prose code {
   font-family: var(--font-mono);
   font-size: 0.8rem;
-  background: rgba(155, 140, 255, 0.14);
-  color: #C7BDFF;
-  padding: 0.1rem 0.35rem;
+  background: #1D1D22;
+  color: #F2F2F5;
+  border: 1px solid #35353E;
+  padding: 0.08rem 0.35rem;
   border-radius: 0.3rem;
 }
 
 .govprep-prose pre {
-  background: rgba(8, 11, 24, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0A0A0C;
+  border: 1px solid #25252B;
   border-radius: 0.6rem;
   padding: 0.75rem 0.9rem;
   overflow-x: auto;
@@ -221,8 +226,9 @@
 
 .govprep-prose pre code {
   background: transparent;
+  border: none;
   padding: 0;
-  color: #B9F36A;
+  color: #10B981;
 }
 
 .govprep-prose table {
@@ -234,27 +240,27 @@
 
 .govprep-prose th,
 .govprep-prose td {
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid #25252B;
   padding: 0.45rem 0.65rem;
   text-align: left;
 }
 
 .govprep-prose th {
-  background: rgba(155, 140, 255, 0.1);
-  color: #F5F6FF;
+  background: #17171B;
+  color: #F2F2F5;
   font-weight: 600;
 }
 
 .govprep-prose .katex-display {
-  margin: 0.75rem 0;
-  padding: 0.65rem 0.9rem;
-  background: rgba(8, 11, 24, 0.7);
-  border: 1px solid rgba(155, 140, 255, 0.18);
+  margin: 0.85rem 0;
+  padding: 0.7rem 0.95rem;
+  background: #0A0A0C;
+  border: 1px solid #25252B;
   border-radius: 0.5rem;
   overflow-x: auto;
 }
 
 .govprep-prose .katex {
-  color: #F5F6FF;
+  color: #F2F2F5;
   font-size: 0.98em;
 }

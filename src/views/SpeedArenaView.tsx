@@ -67,7 +67,6 @@ export function SpeedArenaView() {
     const ms = Math.round(performance.now() - startRef.current);
     const isCorrectLocal = optIdx === activeQuestion.correct_option;
 
-    // Immediate optimistic UX feedback
     setAttempts((prev) => ({
       ...prev,
       [activeQuestion.id]: {
@@ -83,7 +82,7 @@ export function SpeedArenaView() {
       setCombo(nextCombo);
       addXp(ms <= activeQuestion.target_sec * 1000 ? 40 : 25);
       if (nextCombo === 5 || nextCombo === 10) {
-        confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 } });
+        confetti({ particleCount: 50, spread: 65, origin: { y: 0.65 } });
         showToast(`${nextCombo}× Speed Arena Combo!`);
       }
     } else {
@@ -134,39 +133,38 @@ export function SpeedArenaView() {
     }
   }
 
-  // Pace Gauge: Green (#B9F36A) -> Cyan (#48C8FF) -> Rose (#FB7185)
   const target = activeQuestion?.target_sec ?? 45;
   const shownSec = activeAttempt ? activeAttempt.timeSec : elapsedSec;
   const pacePct = Math.min(100, Math.round((shownSec / (target * 1.4)) * 100));
   const paceColor =
     shownSec <= target * 0.65
-      ? "bg-[#B9F36A]"
+      ? "bg-[#10B981]"
       : shownSec <= target
-        ? "bg-[#48C8FF]"
-        : "bg-rose-500";
+        ? "bg-[#38BDF8]"
+        : "bg-[#F43F5E]";
   const paceTextColor =
     shownSec <= target * 0.65
-      ? "text-[#B9F36A]"
+      ? "text-[#10B981]"
       : shownSec <= target
-        ? "text-[#48C8FF]"
-        : "text-rose-400";
+        ? "text-[#38BDF8]"
+        : "text-[#F43F5E]";
 
   return (
     <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 min-h-0">
       {/* LEFT (8 COLS): Speed Arena Stage */}
-      <section className="lg:col-span-8 min-h-[420px] lg:min-h-0 aurora-panel rounded-2xl flex flex-col overflow-hidden">
+      <section className="lg:col-span-8 min-h-[420px] lg:min-h-0 obsidian-panel rounded-lg flex flex-col overflow-hidden">
         {/* Top Bar + Live Pace Gauge */}
-        <div className="p-3.5 border-b border-white/[0.07] shrink-0 space-y-2.5">
+        <div className="p-4 border-b border-[#25252B] shrink-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 font-mono text-[10.5px] text-[#929BB5]">
-                <span className="text-[#48C8FF]">{activeQuestion?.subject}</span>
-                <span>·</span>
+              <div className="flex items-center gap-2 font-mono text-[10.5px] text-[#8C8C96]">
+                <span className="text-[#38BDF8]">{activeQuestion?.subject}</span>
+                <span className="text-[#35353E]">·</span>
                 <span>{activeQuestion?.exam_track}</span>
-                <span>·</span>
+                <span className="text-[#35353E]">·</span>
                 <span>{activeQuestion?.difficulty}</span>
               </div>
-              <h1 className="font-display text-sm font-semibold text-[#F5F6FF] truncate">
+              <h1 className="text-sm font-semibold text-[#F2F2F5] truncate mt-0.5">
                 {activeQuestion?.topic_name}
               </h1>
             </div>
@@ -176,7 +174,7 @@ export function SpeedArenaView() {
                 type="button"
                 disabled={generating !== null}
                 onClick={() => void handleGenerate("MCQ_5")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#9B8CFF]/40 bg-[#9B8CFF]/15 px-3 py-1.5 text-xs font-medium text-[#C9C0FF] hover:bg-[#9B8CFF]/25 disabled:opacity-60 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#35353E] bg-[#1D1D22] px-3 py-1.5 text-xs font-medium text-[#F2F2F5] hover:border-[#F2F2F5]/60 disabled:opacity-60 whitespace-nowrap transition-colors"
               >
                 {generating === "MCQ_5" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -189,7 +187,7 @@ export function SpeedArenaView() {
                 type="button"
                 disabled={generating !== null}
                 onClick={() => void handleGenerate("DI_SET_5")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#48C8FF]/40 bg-[#48C8FF]/12 px-3 py-1.5 text-xs font-medium text-[#48C8FF] hover:bg-[#48C8FF]/20 disabled:opacity-60 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F2F5] px-3 py-1.5 text-xs font-semibold text-[#0A0A0C] hover:bg-white disabled:opacity-60 whitespace-nowrap transition-colors"
               >
                 {generating === "DI_SET_5" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -203,13 +201,13 @@ export function SpeedArenaView() {
 
           {/* Topper Pace Gauge Bar */}
           <div>
-            <div className="flex items-center justify-between font-mono text-[10.5px] mb-1 tabular-nums">
-              <span className="text-[#929BB5]">TOPPER PACE GAUGE</span>
+            <div className="flex items-center justify-between font-mono text-[10px] mb-1.5 tabular-nums">
+              <span className="tracking-[0.1em] text-[#686873]">TOPPER PACE GAUGE</span>
               <span className={paceTextColor}>
-                {shownSec.toFixed(1)}s / {target}s target
+                {shownSec.toFixed(1)}s / {target}s TARGET
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[#25252B] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-150 ${paceColor}`}
                 style={{ width: `${pacePct}%` }}
@@ -218,7 +216,7 @@ export function SpeedArenaView() {
           </div>
 
           {genError && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-200">
+            <div className="rounded-lg border border-[#F43F5E]/35 bg-[#F43F5E]/10 px-3 py-1.5 text-xs text-[#FDA4AF]">
               {genError}
             </div>
           )}
@@ -226,7 +224,7 @@ export function SpeedArenaView() {
 
         {/* Scrollable Question + Optional Split DI Table + 2x2 Options */}
         {activeQuestion && (
-          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-5 space-y-4">
             <div
               className={
                 activeQuestion.di_table || activeQuestion.passage
@@ -236,20 +234,20 @@ export function SpeedArenaView() {
             >
               {/* Split DI Table or RC Passage */}
               {activeQuestion.di_table && (
-                <div className="rounded-xl border border-white/[0.08] bg-[#0B1024]/85 p-3.5 overflow-x-auto">
-                  <div className="font-display text-xs font-semibold text-[#F5F6FF]">
+                <div className="rounded-lg border border-[#25252B] bg-[#0F0F12] p-3.5 overflow-x-auto">
+                  <div className="text-xs font-semibold text-[#F2F2F5]">
                     {activeQuestion.di_table.title}
                   </div>
                   {activeQuestion.di_table.subtitle && (
-                    <div className="text-[10.5px] text-[#929BB5] mb-2">
+                    <div className="text-[10.5px] text-[#8C8C96] mb-2">
                       {activeQuestion.di_table.subtitle}
                     </div>
                   )}
                   <table className="w-full text-xs font-mono tabular-nums border-collapse">
                     <thead>
-                      <tr className="border-b border-white/[0.1] text-[#48C8FF]">
+                      <tr className="border-b border-[#25252B] text-[#38BDF8]">
                         {activeQuestion.di_table.headers.map((h) => (
-                          <th key={h} className="py-1.5 px-2 text-left font-semibold">
+                          <th key={h} className="py-1.5 px-2 text-left font-medium">
                             {h}
                           </th>
                         ))}
@@ -259,12 +257,12 @@ export function SpeedArenaView() {
                       {activeQuestion.di_table.rows.map((row, rIdx) => (
                         <tr
                           key={rIdx}
-                          className="border-b border-white/[0.05] text-[#D6DCF0]"
+                          className="border-b border-[#25252B]/60 text-[#C8C8D2]"
                         >
                           {row.map((cell, cIdx) => (
                             <td
                               key={cIdx}
-                              className={`py-1.5 px-2 ${cIdx === 0 ? "font-sans font-medium text-[#F5F6FF]" : ""}`}
+                              className={`py-1.5 px-2 ${cIdx === 0 ? "font-sans font-medium text-[#F2F2F5]" : ""}`}
                             >
                               {cell}
                             </td>
@@ -277,11 +275,11 @@ export function SpeedArenaView() {
               )}
 
               {activeQuestion.passage && (
-                <div className="rounded-xl border border-white/[0.08] bg-[#0B1024]/85 p-3.5">
-                  <div className="font-mono text-[10px] text-[#48C8FF] mb-1.5">
+                <div className="rounded-lg border border-[#25252B] bg-[#0F0F12] p-3.5">
+                  <div className="font-mono text-[10px] tracking-[0.12em] text-[#38BDF8] mb-1.5">
                     EDITORIAL PASSAGE
                   </div>
-                  <p className="text-xs leading-relaxed text-[#D6DCF0]">
+                  <p className="text-xs leading-relaxed text-[#C8C8D2]">
                     {activeQuestion.passage}
                   </p>
                 </div>
@@ -289,7 +287,7 @@ export function SpeedArenaView() {
 
               {/* Question Stem + 2x2 Options */}
               <div className="flex flex-col justify-between gap-4">
-                <p className="text-sm font-medium leading-relaxed text-[#F5F6FF]">
+                <p className="text-sm font-medium leading-relaxed text-[#F2F2F5]">
                   {activeQuestion.stem}
                 </p>
 
@@ -298,17 +296,17 @@ export function SpeedArenaView() {
                     const isRight = idx === activeQuestion.correct_option;
                     const isSelected = activeAttempt?.selected === idx;
                     let cls =
-                      "border-white/[0.09] bg-[#121834] text-[#F5F6FF] hover:border-[#9B8CFF]/55 hover:bg-[#192145]";
+                      "border-[#25252B] bg-[#17171B] text-[#F2F2F5] hover:border-[#4B4B56] hover:bg-[#1D1D22]";
                     if (activeAttempt) {
                       if (isRight) {
                         cls =
-                          "border-[#B9F36A]/65 bg-[#B9F36A]/14 text-[#B9F36A]";
+                          "border-[#10B981]/60 bg-[#10B981]/12 text-[#10B981]";
                       } else if (isSelected) {
                         cls =
-                          "border-rose-400/65 bg-rose-500/14 text-rose-200";
+                          "border-[#F43F5E]/60 bg-[#F43F5E]/12 text-[#FDA4AF]";
                       } else {
                         cls =
-                          "border-white/[0.05] bg-[#0B1024] text-[#929BB5] opacity-65";
+                          "border-[#25252B]/60 bg-[#111114] text-[#686873] opacity-65";
                       }
                     }
 
@@ -318,9 +316,9 @@ export function SpeedArenaView() {
                         type="button"
                         disabled={Boolean(activeAttempt)}
                         onClick={() => void handleSelectOption(idx)}
-                        className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-xs font-medium transition-all active:scale-[0.99] ${cls}`}
+                        className={`flex items-center gap-2.5 rounded-lg border px-3.5 py-3 text-left text-xs font-medium transition-all active:scale-[0.99] ${cls}`}
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.07] font-mono text-[11px]">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#35353E] bg-[#0A0A0C] font-mono text-[10.5px]">
                           {String.fromCharCode(65 + idx)}
                         </span>
                         <span className="leading-snug">{opt}</span>
@@ -338,25 +336,25 @@ export function SpeedArenaView() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className={`rounded-xl border p-4 ${
+                  className={`rounded-lg border p-4 ${
                     activeAttempt.correct
-                      ? "border-[#B9F36A]/35 bg-[#B9F36A]/10"
-                      : "border-rose-400/35 bg-rose-500/10"
+                      ? "border-[#10B981]/35 bg-[#10B981]/10"
+                      : "border-[#F43F5E]/35 bg-[#F43F5E]/10"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold">
                       {activeAttempt.correct ? (
                         <>
-                          <CheckCircle2 className="h-4 w-4 text-[#B9F36A]" />
-                          <span className="text-[#B9F36A]">
+                          <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
+                          <span className="text-[#10B981]">
                             Correct in {activeAttempt.timeSec}s
                           </span>
                         </>
                       ) : (
                         <>
-                          <XCircle className="h-4 w-4 text-rose-400" />
-                          <span className="text-rose-300">
+                          <XCircle className="h-4 w-4 text-[#F43F5E]" />
+                          <span className="text-[#FDA4AF]">
                             Incorrect · Correct Option:{" "}
                             {String.fromCharCode(65 + activeQuestion.correct_option)}
                           </span>
@@ -366,12 +364,12 @@ export function SpeedArenaView() {
                     <button
                       type="button"
                       onClick={goNextQuestion}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#9B8CFF] px-3 py-1.5 text-xs font-semibold text-[#080B18] hover:brightness-110"
+                      className="inline-flex items-center gap-1 rounded-md bg-[#F2F2F5] px-3 py-1.5 text-xs font-semibold text-[#0A0A0C] hover:bg-white transition-colors"
                     >
                       Next Question <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[#E2E8F8]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#E4E4E9]">
                     {activeAttempt.explanation}
                   </p>
                 </motion.div>
@@ -384,32 +382,32 @@ export function SpeedArenaView() {
       {/* RIGHT (4 COLS): Combo/Accuracy/Speed KPIs + Scrollable Queue */}
       <section className="lg:col-span-4 min-h-[320px] lg:min-h-0 flex flex-col gap-3">
         <div className="grid grid-cols-3 gap-2 shrink-0">
-          <div className="aurora-panel rounded-xl p-3">
-            <div className="text-[10.5px] text-[#929BB5]">Combo</div>
-            <div className="mt-0.5 flex items-center gap-1 font-mono text-base font-bold text-[#B9F36A] tabular-nums">
+          <div className="obsidian-panel rounded-lg p-3">
+            <div className="font-mono text-[10px] text-[#686873]">COMBO</div>
+            <div className="mt-1 flex items-center gap-1 font-mono text-base font-bold text-[#10B981] tabular-nums">
               <Flame className="h-3.5 w-3.5" /> {combo}×
             </div>
           </div>
-          <div className="aurora-panel rounded-xl p-3">
-            <div className="text-[10.5px] text-[#929BB5]">Accuracy</div>
-            <div className="mt-0.5 font-mono text-base font-bold text-[#48C8FF] tabular-nums">
+          <div className="obsidian-panel rounded-lg p-3">
+            <div className="font-mono text-[10px] text-[#686873]">ACCURACY</div>
+            <div className="mt-1 font-mono text-base font-bold text-[#38BDF8] tabular-nums">
               {stats.accuracy}%
             </div>
           </div>
-          <div className="aurora-panel rounded-xl p-3">
-            <div className="text-[10.5px] text-[#929BB5]">Avg Speed</div>
-            <div className="mt-0.5 font-mono text-base font-bold text-[#9B8CFF] tabular-nums">
+          <div className="obsidian-panel rounded-lg p-3">
+            <div className="font-mono text-[10px] text-[#686873]">AVG TIME</div>
+            <div className="mt-1 font-mono text-base font-bold text-[#F2F2F5] tabular-nums">
               {stats.avgSec ? `${stats.avgSec}s` : "—"}
             </div>
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 aurora-panel rounded-2xl flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between border-b border-white/[0.07] px-3.5 py-2.5 shrink-0">
-            <span className="font-display text-xs font-semibold text-[#F5F6FF]">
+        <div className="flex-1 min-h-0 obsidian-panel rounded-lg flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#25252B] px-3.5 py-2.5 shrink-0">
+            <span className="text-xs font-semibold text-[#F2F2F5]">
               Question Queue ({questions.length})
             </span>
-            <span className="font-mono text-[10.5px] text-[#929BB5] tabular-nums">
+            <span className="font-mono text-[10.5px] text-[#8C8C96] tabular-nums">
               {stats.total} solved
             </span>
           </div>
@@ -422,31 +420,31 @@ export function SpeedArenaView() {
                   key={q.id}
                   type="button"
                   onClick={() => setActiveId(q.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
                     isCurrent
-                      ? "border-[#9B8CFF]/55 bg-[#192145]"
-                      : "border-white/[0.06] bg-[#0B1024]/75 hover:border-white/[0.15]"
+                      ? "border-[#F2F2F5]/45 bg-[#1D1D22]"
+                      : "border-[#25252B] bg-[#0F0F12] hover:border-[#35353E]"
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-[11.5px] font-medium text-[#F5F6FF] truncate">
-                      <span className="font-mono text-[#929BB5] mr-1.5">
+                    <div className="text-[11.5px] font-medium text-[#F2F2F5] truncate">
+                      <span className="font-mono text-[#686873] mr-1.5">
                         #{idx + 1}
                       </span>
                       {q.topic_name}
                     </div>
-                    <div className="font-mono text-[9.5px] text-[#929BB5]">
+                    <div className="font-mono text-[9.5px] text-[#686873]">
                       {q.exam_track} · {q.difficulty} · {q.target_sec}s
                     </div>
                   </div>
                   {rec ? (
                     rec.correct ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B9F36A]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                     ) : (
-                      <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                      <XCircle className="h-4 w-4 shrink-0 text-[#F43F5E]" />
                     )
                   ) : (
-                    <span className="font-mono text-[10px] text-[#929BB5]">
+                    <span className="font-mono text-[9.5px] text-[#686873]">
                       OPEN
                     </span>
                   )}

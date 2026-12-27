@@ -2,14 +2,11 @@ import React from "react";
 import { MotionConfig } from "framer-motion";
 import { GovPrepProvider, useGovPrep } from "./context/GovPrepContext";
 import { AppShell } from "./components/AppShell";
-import { CommandCenterView } from "./views/CommandCenterView";
-import { SyllabusVaultView } from "./views/SyllabusVaultView";
-import { WarmupArcadeView } from "./views/WarmupArcadeView";
-import { SpeedArenaView } from "./views/SpeedArenaView";
-import { TriageView } from "./views/TriageView";
+import { HomeView } from "./views/HomeView";
+import { VaultView } from "./views/VaultView";
+import { TrainView } from "./views/TrainView";
+import { MocksHubView } from "./views/MocksHubView";
 import { CBTMockArenaView } from "./views/CBTMockArenaView";
-import { ProgressHeatmapView } from "./views/ProgressHeatmapView";
-import { AnalyticsView } from "./views/AnalyticsView";
 import { Phase3BoardroomView } from "./views/Phase3BoardroomView";
 import { JobRadarView } from "./views/JobRadarView";
 
@@ -22,20 +19,22 @@ function AppRouter() {
     return <CBTMockArenaView attemptId={attemptId} />;
   }
 
-  let view: React.ReactNode = <CommandCenterView />;
-  if (route === "/syllabus") {
-    view = <SyllabusVaultView />;
-  } else if (route === "/warmup") {
-    view = <WarmupArcadeView />;
+  let view: React.ReactNode = <HomeView />;
+  if (route === "/vault" || route === "/syllabus") {
+    view = <VaultView />;
+  } else if (route === "/train" || route === "/warmup") {
+    view = <TrainView initialMode="WARMUP" />;
   } else if (route === "/practice") {
-    view = <SpeedArenaView />;
+    view = <TrainView initialMode="SPEED" />;
   } else if (route === "/practice/triage") {
-    view = <TriageView />;
+    view = <TrainView initialMode="TRIAGE" />;
+  } else if (route === "/mocks") {
+    view = <MocksHubView initialTab="LAUNCHER" />;
   } else if (route === "/progress") {
-    view = <ProgressHeatmapView />;
+    view = <MocksHubView initialTab="HEATMAP" />;
   } else if (route.startsWith("/analytics/")) {
     const attemptId = decodeURIComponent(route.replace("/analytics/", ""));
-    view = <AnalyticsView attemptId={attemptId} />;
+    view = <MocksHubView initialTab="ANALYTICS" initialAttemptId={attemptId} />;
   } else if (route === "/phase3") {
     view = <Phase3BoardroomView />;
   } else if (route === "/jobs") {

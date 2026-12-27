@@ -111,46 +111,46 @@ export function TriageView() {
   const strokeOffset = circumference * (1 - progress);
   const ringStroke =
     remainingMs > 7000
-      ? "#48C8FF"
+      ? "#38BDF8"
       : remainingMs > 3500
-        ? "#FBBF24"
-        : "#FB7185";
+        ? "#F59E0B"
+        : "#F43F5E";
 
   if (result) {
     return (
       <div className="h-full flex flex-col gap-3.5 min-h-0">
         {/* Top Summary KPI Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
-          <div className="aurora-panel rounded-2xl p-4">
-            <div className="text-xs text-[#929BB5]">Selection IQ</div>
-            <div className="mt-1 font-mono text-3xl font-bold text-[#B9F36A] tabular-nums">
+          <div className="obsidian-panel rounded-lg p-4">
+            <div className="font-mono text-[10px] tracking-[0.12em] text-[#686873]">SELECTION IQ</div>
+            <div className="mt-1 font-mono text-3xl font-bold text-[#10B981] tabular-nums">
               {result.selection_iq}
-              <span className="text-sm text-[#929BB5]">/100</span>
+              <span className="text-sm text-[#686873]">/100</span>
             </div>
           </div>
-          <div className="aurora-panel rounded-2xl p-4">
-            <div className="text-xs text-[#929BB5]">Optimal Calls</div>
-            <div className="mt-1 font-mono text-3xl font-bold text-[#F5F6FF] tabular-nums">
+          <div className="obsidian-panel rounded-lg p-4">
+            <div className="font-mono text-[10px] tracking-[0.12em] text-[#686873]">OPTIMAL CALLS</div>
+            <div className="mt-1 font-mono text-3xl font-bold text-[#F2F2F5] tabular-nums">
               {result.correct_decisions}/{result.total}
             </div>
           </div>
-          <div className="aurora-panel rounded-2xl p-4">
-            <div className="text-xs text-[#929BB5]">Traps Avoided</div>
-            <div className="mt-1 font-mono text-3xl font-bold text-[#48C8FF] tabular-nums">
+          <div className="obsidian-panel rounded-lg p-4">
+            <div className="font-mono text-[10px] tracking-[0.12em] text-[#686873]">TRAPS AVOIDED</div>
+            <div className="mt-1 font-mono text-3xl font-bold text-[#38BDF8] tabular-nums">
               {result.traps_avoided}
             </div>
           </div>
-          <div className="aurora-panel rounded-2xl p-4 flex items-center justify-between">
+          <div className="obsidian-panel rounded-lg p-4 flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs text-[#929BB5]">Sitters Caught</div>
-              <div className="mt-1 font-mono text-3xl font-bold text-[#9B8CFF] tabular-nums">
+              <div className="font-mono text-[10px] tracking-[0.12em] text-[#686873]">SITTERS CAUGHT</div>
+              <div className="mt-1 font-mono text-3xl font-bold text-[#F2F2F5] tabular-nums">
                 {result.sitters_caught}
               </div>
             </div>
             <button
               type="button"
               onClick={restart}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9B8CFF] px-3.5 py-2 text-xs font-semibold text-[#080B18] hover:brightness-110"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F2F5] px-3.5 py-2 text-xs font-semibold text-[#0A0A0C] hover:bg-white transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Retry
             </button>
@@ -158,38 +158,38 @@ export function TriageView() {
         </div>
 
         {/* Internally-Scrolling Audit Table */}
-        <section className="flex-1 min-h-0 aurora-panel rounded-2xl flex flex-col overflow-hidden">
-          <div className="border-b border-white/[0.07] px-4 py-3 shrink-0 flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-[#F5F6FF]">
+        <section className="flex-1 min-h-0 obsidian-panel rounded-lg flex flex-col overflow-hidden">
+          <div className="border-b border-[#25252B] px-4 py-3 shrink-0 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#F2F2F5]">
               Question Selection Audit Trail
             </h2>
-            <span className="font-mono text-[11px] text-[#929BB5]">
-              Pass-1 Ego-Trap Elimination Report
+            <span className="font-mono text-[10.5px] text-[#8C8C96]">
+              PASS-1 EGO-TRAP ELIMINATION REPORT
             </span>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="sticky top-0 bg-[#121833] text-[10.5px] font-mono text-[#929BB5]">
-                <tr className="border-b border-white/[0.08]">
-                  <th className="py-2.5 px-4">Topic</th>
-                  <th className="py-2.5 px-3">Your Call</th>
-                  <th className="py-2.5 px-3">Optimal</th>
-                  <th className="py-2.5 px-3 text-right">Speed</th>
-                  <th className="py-2.5 px-4">Tactical Reason</th>
+              <thead className="sticky top-0 bg-[#17171B] text-[10px] font-mono tracking-[0.08em] text-[#8C8C96]">
+                <tr className="border-b border-[#25252B]">
+                  <th className="py-2.5 px-4">TOPIC</th>
+                  <th className="py-2.5 px-3">YOUR CALL</th>
+                  <th className="py-2.5 px-3">OPTIMAL</th>
+                  <th className="py-2.5 px-3 text-right">SPEED</th>
+                  <th className="py-2.5 px-4">TACTICAL REASON</th>
                 </tr>
               </thead>
               <tbody>
                 {result.audit.map((row) => (
                   <tr
                     key={row.item_id}
-                    className="border-b border-white/[0.05] hover:bg-white/[0.02]"
+                    className="border-b border-[#25252B]/60 hover:bg-[#17171B]/60"
                   >
-                    <td className="py-2.5 px-4 font-medium text-[#F5F6FF]">
+                    <td className="py-2.5 px-4 font-medium text-[#F2F2F5]">
                       <div className="flex items-center gap-2">
                         {row.is_optimal ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#B9F36A]" />
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
                         ) : (
-                          <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                          <XCircle className="h-3.5 w-3.5 shrink-0 text-[#F43F5E]" />
                         )}
                         <span>{row.topic}</span>
                       </div>
@@ -198,20 +198,20 @@ export function TriageView() {
                       <span
                         className={
                           row.action === "ATTEMPT"
-                            ? "text-[#B9F36A]"
-                            : "text-[#FBBF24]"
+                            ? "text-[#10B981]"
+                            : "text-[#F59E0B]"
                         }
                       >
                         {row.action}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[#48C8FF]">
+                    <td className="py-2.5 px-3 font-mono text-[#38BDF8]">
                       {row.recommended_action}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#C8D0E8]">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#C8C8D2]">
                       {(row.decision_ms / 1000).toFixed(1)}s
                     </td>
-                    <td className="py-2.5 px-4 text-[#929BB5]">{row.reason}</td>
+                    <td className="py-2.5 px-4 text-[#8C8C96]">{row.reason}</td>
                   </tr>
                 ))}
               </tbody>
@@ -223,17 +223,17 @@ export function TriageView() {
   }
 
   return (
-    <div className="h-full aurora-panel rounded-2xl p-6 flex flex-col justify-between gap-4 overflow-y-auto thin-scroll">
+    <div className="h-full obsidian-panel rounded-lg p-6 flex flex-col justify-between gap-4 overflow-y-auto thin-scroll">
       {/* Top Progress */}
       <div className="flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <Crosshair className="h-4 w-4 text-[#48C8FF]" />
-          <h1 className="font-display text-base font-bold text-[#F5F6FF]">
+          <Crosshair className="h-4 w-4 text-[#38BDF8]" />
+          <h1 className="text-sm font-semibold text-[#F2F2F5]">
             Skip-in-15s Triage Trainer
           </h1>
         </div>
-        <div className="font-mono text-xs text-[#929BB5] tabular-nums">
-          Card <strong className="text-[#F5F6FF]">{idx + 1}</strong> / {items.length}
+        <div className="font-mono text-xs text-[#8C8C96] tabular-nums">
+          CARD <strong className="text-[#F2F2F5]">{idx + 1}</strong> / {items.length}
         </div>
       </div>
 
@@ -249,8 +249,8 @@ export function TriageView() {
                   cy="100"
                   r={radius}
                   fill="none"
-                  stroke="rgba(255,255,255,0.08)"
-                  strokeWidth="12"
+                  stroke="#25252B"
+                  strokeWidth="10"
                 />
                 <circle
                   cx="100"
@@ -258,7 +258,7 @@ export function TriageView() {
                   r={radius}
                   fill="none"
                   stroke={ringStroke}
-                  strokeWidth="12"
+                  strokeWidth="10"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeOffset}
@@ -266,10 +266,10 @@ export function TriageView() {
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono text-4xl font-bold text-[#F5F6FF] tabular-nums">
+                <span className="font-mono text-4xl font-bold text-[#F2F2F5] tabular-nums">
                   {(remainingMs / 1000).toFixed(1)}s
                 </span>
-                <span className="mt-1 font-mono text-[10px] tracking-widest text-[#929BB5]">
+                <span className="mt-1 font-mono text-[10px] tracking-[0.16em] text-[#686873]">
                   DECIDE NOW
                 </span>
               </div>
@@ -277,20 +277,20 @@ export function TriageView() {
           </div>
 
           {/* Question Scan Preview */}
-          <div className="lg:col-span-8 rounded-2xl border border-white/[0.09] bg-[#0B1024]/85 p-5 space-y-3">
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="text-[#9B8CFF] font-semibold">
+          <div className="lg:col-span-8 rounded-lg border border-[#25252B] bg-[#0F0F12] p-5 space-y-3">
+            <div className="flex items-center gap-2 font-mono text-[11px]">
+              <span className="text-[#F2F2F5] font-medium">
                 {currentItem.subject}
               </span>
-              <span className="text-white/25">·</span>
-              <span className="text-[#48C8FF]">{currentItem.exam_tag}</span>
-              <span className="text-white/25">·</span>
-              <span className="text-[#929BB5]">{currentItem.topic}</span>
+              <span className="text-[#35353E]">·</span>
+              <span className="text-[#38BDF8]">{currentItem.exam_tag}</span>
+              <span className="text-[#35353E]">·</span>
+              <span className="text-[#8C8C96]">{currentItem.topic}</span>
             </div>
-            <p className="text-base leading-relaxed font-medium text-[#F5F6FF]">
+            <p className="text-base leading-relaxed font-medium text-[#F2F2F5]">
               {currentItem.preview}
             </p>
-            <div className="text-xs text-[#929BB5]">
+            <div className="text-xs text-[#8C8C96]">
               Scan structure, variable count, and anchors — do NOT solve fully. Decide whether to harvest in Pass 1 or skip the time trap.
             </div>
           </div>
@@ -302,17 +302,17 @@ export function TriageView() {
         <button
           type="button"
           onClick={() => void handleDecision("ATTEMPT")}
-          className="flex items-center justify-between rounded-2xl border border-[#B9F36A]/45 bg-[#B9F36A]/14 px-6 py-4 text-left transition-all hover:bg-[#B9F36A]/22 active:scale-[0.98]"
+          className="flex items-center justify-between rounded-lg border border-[#10B981]/45 bg-[#10B981]/10 px-6 py-4 text-left transition-all hover:bg-[#10B981]/18 active:scale-[0.98]"
         >
           <div>
-            <div className="flex items-center gap-2 font-display text-lg font-bold text-[#B9F36A]">
-              <Zap className="h-5 w-5" /> ATTEMPT NOW
+            <div className="flex items-center gap-2 text-base font-semibold text-[#10B981]">
+              <Zap className="h-4 w-4" /> ATTEMPT NOW
             </div>
-            <div className="text-xs text-[#D8F9A9]/80">
+            <div className="text-xs text-[#8C8C96] mt-0.5">
               High-ROI sitter · Solve in Pass 1
             </div>
           </div>
-          <kbd className="rounded-lg border border-[#B9F36A]/40 bg-[#080B18]/70 px-3 py-1.5 font-mono text-sm font-bold text-[#B9F36A]">
+          <kbd className="rounded border border-[#10B981]/40 bg-[#0A0A0C] px-3 py-1 font-mono text-sm font-bold text-[#10B981]">
             A
           </kbd>
         </button>
@@ -320,17 +320,17 @@ export function TriageView() {
         <button
           type="button"
           onClick={() => void handleDecision("SKIP")}
-          className="flex items-center justify-between rounded-2xl border border-rose-400/45 bg-rose-500/14 px-6 py-4 text-left transition-all hover:bg-rose-500/22 active:scale-[0.98]"
+          className="flex items-center justify-between rounded-lg border border-[#F43F5E]/45 bg-[#F43F5E]/10 px-6 py-4 text-left transition-all hover:bg-[#F43F5E]/18 active:scale-[0.98]"
         >
           <div>
-            <div className="flex items-center gap-2 font-display text-lg font-bold text-rose-300">
-              <ShieldAlert className="h-5 w-5" /> SKIP TRAP
+            <div className="flex items-center gap-2 text-base font-semibold text-[#FDA4AF]">
+              <ShieldAlert className="h-4 w-4" /> SKIP TRAP
             </div>
-            <div className="text-xs text-rose-200/80">
+            <div className="text-xs text-[#8C8C96] mt-0.5">
               Multi-case / heavy arithmetic ego trap
             </div>
           </div>
-          <kbd className="rounded-lg border border-rose-400/40 bg-[#080B18]/70 px-3 py-1.5 font-mono text-sm font-bold text-rose-300">
+          <kbd className="rounded border border-[#F43F5E]/40 bg-[#0A0A0C] px-3 py-1 font-mono text-sm font-bold text-[#FDA4AF]">
             S
           </kbd>
         </button>

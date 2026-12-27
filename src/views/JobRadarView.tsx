@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useGovPrep } from "../context/GovPrepContext";
 import { refreshJobs, safeExternalUrl } from "../lib/api";
+import { GlassFolder } from "../components/GlassFolder";
+import { CornerBracketFrame } from "../components/CornerBracketFrame";
 import type { JobCategory, JobStatus } from "../types";
 
 type JurisdictionFilter = "ALL" | "AP_STATE" | "CENTRAL";
@@ -28,6 +30,7 @@ export function JobRadarView() {
   const { jobs, setJobsList, updateJobStatus, showToast } = useGovPrep();
 
   const [jurisdiction, setJurisdiction] = useState<JurisdictionFilter>("ALL");
+  const [openFolder, setOpenFolder] = useState<"AP" | "CENTRAL" | null>(null);
   const [category, setCategory] = useState<"ALL" | JobCategory>("ALL");
   const [only2027, setOnly2027] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"ALL" | JobStatus>("ALL");
@@ -36,6 +39,15 @@ export function JobRadarView() {
   const [scanError, setScanError] = useState<string | null>(null);
 
   // Strictly enforce AP State + Central Non-IT generalist openings only
+  const apJobs = useMemo(
+    () => jobs.filter((j) => j.is_non_it && j.jurisdiction === "AP_STATE"),
+    [jobs],
+  );
+  const centralJobs = useMemo(
+    () => jobs.filter((j) => j.is_non_it && j.jurisdiction === "CENTRAL"),
+    [jobs],
+  );
+
   const filteredJobs = useMemo(() => {
     return jobs.filter((j) => {
       if (!j.is_non_it) return false;
@@ -64,8 +76,8 @@ export function JobRadarView() {
         setSelectedId(res.jobs[0].id);
         showToast(
           res.added > 0
-            ? `Radar added ${res.added} new AP/Central generalist opening(s)`
-            : "Radar synchronized with latest AP + Central notifications",
+            ? `Added ${res.added} new AP/Central generalist opening(s)`
+            : "Radar synced with AP + Central non-IT notifications",
         );
       }
     } catch (err) {
@@ -82,59 +94,109 @@ export function JobRadarView() {
     : null;
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0">
-      {/* Multi-Axis Filter Toolbar */}
-      <section className="aurora-panel rounded-2xl p-3 shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+    <div className="h-full flex flex-col gap-4 min-h-0">
+      {/* Top 2 Interactive 3D Frosted Glass Folders (AP State Ember + Central Dusk/Glacier) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 shrink-0 pt-2">
+        <GlassFolder
+          compact
+          title="Andhra Pradesh State"
+          subtitle="APPSC Group-I/II · AP Police SI · AP FRO · AP Discoms"
+          badgeText={`AP STATE · ${apJobs.length} POSTS`}
+          palette="ember"
+          isOpen={openFolder === "AP"}
+          onToggle={() => {
+            const nextOpen = openFolder === "AP" ? null : "AP";
+            setOpenFolder(nextOpen);
+            setJurisdiction(nextOpen === "AP" ? "AP_STATE" : "ALL");
+          }}
+          items={apJobs.slice(0, 3).map((j) => ({
+            id: j.id,
+            title: j.title.split("(")[0].trim(),
+            meta: j.is_eligible_2027_grad ? "2027 OK" : "MONITOR",
+            statusColor: j.is_eligible_2027_grad ? "text-[#10B981]" : "text-[#F59E0B]",
+            onClick: () => {
+              setJurisdiction("AP_STATE");
+              setSelectedId(j.id);
+              setOpenFolder(null);
+            },
+          }))}
+        />
+
+        <GlassFolder
+          compact
+          title="All-India Central Govt"
+          subtitle="SBI · IBPS · SSC CGL · RBI · SEBI · NABARD · RRB"
+          badgeText={`CENTRAL · ${centralJobs.length} POSTS`}
+          palette="glacier"
+          isOpen={openFolder === "CENTRAL"}
+          onToggle={() => {
+            const nextOpen = openFolder === "CENTRAL" ? null : "CENTRAL";
+            setOpenFolder(nextOpen);
+            setJurisdiction(nextOpen === "CENTRAL" ? "CENTRAL" : "ALL");
+          }}
+          items={centralJobs.slice(0, 3).map((j) => ({
+            id: j.id,
+            title: j.title.split("—")[0].trim(),
+            meta: j.is_eligible_2027_grad ? "2027 OK" : "MONITOR",
+            statusColor: j.is_eligible_2027_grad ? "text-[#10B981]" : "text-[#F59E0B]",
+            onClick: () => {
+              setJurisdiction("CENTRAL");
+              setSelectedId(j.id);
+              setOpenFolder(null);
+            },
+          }))}
+        />
+      </div>
+
+      {/* Compact Filter Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[#25252B] py-2.5 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Jurisdiction Filter */}
-          <div className="flex items-center rounded-lg bg-[#0A0F22] p-0.5 border border-white/[0.07] text-[11px] font-medium">
+          <div className="inline-flex items-center border border-[#25252B] bg-[#111114] p-0.5 text-[11px] font-medium">
             {(
               [
-                { id: "ALL", label: "AP + Central" },
-                { id: "AP_STATE", label: "AP State Only" },
-                { id: "CENTRAL", label: "Central Govt" },
+                { id: "ALL", label: "All" },
+                { id: "AP_STATE", label: "AP State" },
+                { id: "CENTRAL", label: "Central" },
               ] as const
-            ).map((j) => (
+            ).map((opt) => (
               <button
-                key={j.id}
+                key={opt.id}
                 type="button"
-                onClick={() => setJurisdiction(j.id)}
-                className={`rounded-md px-2.5 py-1 transition-colors whitespace-nowrap ${
-                  jurisdiction === j.id
-                    ? "bg-[#9B8CFF] text-[#080B18] font-semibold"
-                    : "text-[#929BB5] hover:text-[#F5F6FF]"
+                onClick={() => setJurisdiction(opt.id)}
+                className={`px-2.5 py-1 transition-colors whitespace-nowrap ${
+                  jurisdiction === opt.id
+                    ? "bg-[#F2F2F5] text-[#0A0A0C] font-semibold"
+                    : "text-[#8C8C96] hover:text-[#F2F2F5]"
                 }`}
               >
-                {j.label}
+                {opt.label}
               </button>
             ))}
           </div>
 
-          {/* Category Select */}
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as "ALL" | JobCategory)}
-            aria-label="Filter by category"
-            className="rounded-lg border border-white/[0.1] bg-[#0A0F22] px-2.5 py-1.5 text-xs text-[#F5F6FF] focus:border-[#9B8CFF] focus:outline-none"
+            aria-label="Category filter"
+            className="border border-[#25252B] bg-[#111114] px-2.5 py-1 text-xs text-[#F2F2F5] focus:border-[#4B4B56] focus:outline-none"
           >
-            {CATEGORY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {CATEGORY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </select>
 
-          {/* Status Filter */}
-          <div className="flex items-center rounded-lg bg-[#0A0F22] p-0.5 border border-white/[0.07] font-mono text-[10.5px]">
+          <div className="inline-flex items-center border border-[#25252B] bg-[#111114] p-0.5 font-mono text-[10.5px]">
             {(["ALL", "NEW", "SAVED", "APPLIED"] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`rounded-md px-2 py-1 transition-colors whitespace-nowrap ${
+                className={`px-2 py-1 transition-colors ${
                   statusFilter === st
-                    ? "bg-[#1A2242] text-[#F5F6FF] font-semibold"
-                    : "text-[#929BB5] hover:text-[#F5F6FF]"
+                    ? "bg-[#1D1D22] text-[#F2F2F5] font-semibold"
+                    : "text-[#8C8C96] hover:text-[#F2F2F5]"
                 }`}
               >
                 {st}
@@ -142,26 +204,24 @@ export function JobRadarView() {
             ))}
           </div>
 
-          {/* 2027 Grad Only Toggle */}
           <button
             type="button"
             onClick={() => setOnly2027((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`border px-2.5 py-1 font-mono text-[10.5px] transition-colors whitespace-nowrap ${
               only2027
-                ? "border-[#B9F36A]/50 bg-[#B9F36A]/15 text-[#B9F36A]"
-                : "border-white/[0.1] bg-[#0A0F22] text-[#929BB5] hover:text-[#F5F6FF]"
+                ? "border-[#10B981]/60 bg-[#10B981]/12 text-[#10B981]"
+                : "border-[#25252B] bg-[#111114] text-[#8C8C96] hover:text-[#F2F2F5]"
             }`}
           >
             2027 Grad Only {only2027 ? "✓" : ""}
           </button>
         </div>
 
-        {/* Scan Openings Button */}
         <button
           type="button"
           disabled={scanning}
           onClick={() => void handleScanOpenings()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#48C8FF] px-3.5 py-1.5 text-xs font-semibold text-[#080B18] hover:brightness-110 disabled:opacity-60 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 bg-[#F2F2F5] px-3.5 py-1.5 text-xs font-semibold text-[#0A0A0C] hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
         >
           {scanning ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -170,219 +230,171 @@ export function JobRadarView() {
           )}
           Scan Openings
         </button>
-      </section>
+      </div>
 
       {scanError && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 shrink-0">
+        <div className="border border-[#F43F5E]/40 bg-[#F43F5E]/10 px-3 py-1.5 text-xs text-[#F43F5E] shrink-0">
           {scanError}
         </div>
       )}
 
-      {/* Master-Detail Split Pane */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-        {/* Left 5 Cols: Scrollable Openings List */}
-        <section className="lg:col-span-5 min-h-[300px] lg:min-h-0 aurora-panel rounded-2xl flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between border-b border-white/[0.07] px-3.5 py-2.5 shrink-0">
-            <span className="font-display text-xs font-semibold text-[#F5F6FF]">
-              AP + Central Non-IT Generalist Openings
-            </span>
-            <span className="font-mono text-[10.5px] text-[#929BB5] tabular-nums">
-              {filteredJobs.length} roles
-            </span>
+      {/* Split-Pane Openings Selector + Opportunity Dossier */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <section className="lg:col-span-5 min-h-[240px] lg:min-h-0 border border-[#25252B] bg-[#111114] flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#25252B] px-4 py-2.5 shrink-0 font-mono text-[10.5px]">
+            <span className="text-[#8C8C96] uppercase">Non-IT Generalist List</span>
+            <span className="text-[#F2F2F5] tabular-nums">{filteredJobs.length}</span>
           </div>
-
           <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-2.5 space-y-2">
-            {filteredJobs.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#929BB5]">
-                No AP State or Central Non-IT openings match your current filters.
-              </div>
-            ) : (
-              filteredJobs.map((job) => {
-                const isSelected = activeJob?.id === job.id;
-                return (
-                  <button
-                    key={job.id}
-                    type="button"
-                    onClick={() => setSelectedId(job.id)}
-                    className={`w-full rounded-xl border p-3 text-left transition-all ${
-                      isSelected
-                        ? "border-[#9B8CFF]/55 bg-[#182042]"
-                        : "border-white/[0.065] bg-[#0B1024]/80 hover:border-white/[0.16]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                        <span
-                          className={`rounded border px-1.5 py-0.5 font-bold ${
-                            job.jurisdiction === "AP_STATE"
-                              ? "border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]"
-                              : "border-[#9B8CFF]/45 bg-[#9B8CFF]/15 text-[#C7BDFF]"
-                          }`}
-                        >
-                          {job.jurisdiction === "AP_STATE" ? "AP" : "CENTRAL"}
-                        </span>
-                        <span className="text-[#929BB5]">{job.category}</span>
-                      </div>
-                      <span
-                        className={`font-mono text-[10px] font-semibold ${
-                          job.status === "APPLIED"
-                            ? "text-[#B9F36A]"
-                            : job.status === "SAVED"
-                              ? "text-[#48C8FF]"
-                              : "text-[#929BB5]"
-                        }`}
-                      >
-                        {job.status}
-                      </span>
-                    </div>
-
-                    <div className="mt-1.5 text-xs font-semibold text-[#F5F6FF] leading-snug">
-                      {job.title}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-[#929BB5] truncate">
-                      {job.organization}
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#929BB5] tabular-nums">
-                      <span>Due {job.deadline}</span>
-                      <span
-                        className={
-                          job.is_eligible_2027_grad
-                            ? "text-[#B9F36A]"
-                            : "text-rose-300"
-                        }
-                      >
-                        {job.is_eligible_2027_grad
-                          ? "2027 B.Tech Eligible"
-                          : "Pre-Jun 2027 Cycle"}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })
-            )}
+            {filteredJobs.map((job) => {
+              const selected = activeJob?.id === job.id;
+              return (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => setSelectedId(job.id)}
+                  className={`w-full border p-3 text-left transition-colors ${
+                    selected
+                      ? "border-[#F2F2F5]/60 bg-[#1D1D22]"
+                      : "border-[#25252B] bg-[#17171B] hover:border-[#35353E]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span
+                      className={
+                        job.jurisdiction === "AP_STATE"
+                          ? "text-[#F59E0B] font-semibold"
+                          : "text-[#38BDF8] font-semibold"
+                      }
+                    >
+                      {job.jurisdiction === "AP_STATE" ? "AP STATE" : "CENTRAL"}
+                    </span>
+                    <span
+                      className={
+                        job.status === "APPLIED"
+                          ? "text-[#10B981]"
+                          : job.status === "SAVED"
+                            ? "text-[#F2F2F5]"
+                            : "text-[#8C8C96]"
+                      }
+                    >
+                      {job.status}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-xs font-semibold text-[#F2F2F5] leading-snug">
+                    {job.title}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#8C8C96] tabular-nums">
+                    <span>Due {job.deadline}</span>
+                    <span
+                      className={
+                        job.is_eligible_2027_grad
+                          ? "text-[#10B981]"
+                          : "text-[#F59E0B]"
+                      }
+                    >
+                      {job.is_eligible_2027_grad ? "2027 Eligible" : "Pre-Jun 2027"}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* Right 7 Cols: Full Opportunity Dossier */}
-        <section className="lg:col-span-7 min-h-[340px] lg:min-h-0 aurora-panel rounded-2xl p-5 flex flex-col justify-between gap-4 overflow-y-auto thin-scroll">
+        <CornerBracketFrame
+          className="lg:col-span-7 min-h-[280px] lg:min-h-0 flex flex-col overflow-hidden"
+          innerClassName="p-5 flex-1 min-h-0 flex flex-col justify-between gap-4 overflow-y-auto thin-scroll"
+        >
           {activeJob ? (
             <>
               <div className="space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 font-mono text-[11px]">
-                      <span
-                        className={
-                          activeJob.jurisdiction === "AP_STATE"
-                            ? "text-[#FBBF24] font-bold"
-                            : "text-[#9B8CFF] font-bold"
-                        }
-                      >
-                        {activeJob.jurisdiction === "AP_STATE"
-                          ? "ANDHRA PRADESH STATE"
-                          : "CENTRAL GOVERNMENT"}
-                      </span>
-                      <span className="text-white/25">·</span>
-                      <span className="text-[#929BB5]">
-                        NON-IT GENERALIST OFFICER
-                      </span>
-                    </div>
-                    <h1 className="mt-1 font-display text-xl font-bold text-[#F5F6FF]">
-                      {activeJob.title}
-                    </h1>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#929BB5]">
-                      <span>{activeJob.organization}</span>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1 text-[#C8D0E8]">
-                        <MapPin className="h-3.5 w-3.5 text-[#48C8FF]" />
-                        {activeJob.location}
-                      </span>
-                    </div>
+                <div>
+                  <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                    <span
+                      className={
+                        activeJob.jurisdiction === "AP_STATE"
+                          ? "text-[#F59E0B] font-semibold"
+                          : "text-[#38BDF8] font-semibold"
+                      }
+                    >
+                      {activeJob.jurisdiction === "AP_STATE" ? "AP STATE" : "CENTRAL"}
+                    </span>
+                    <span className="text-[#35353E]">·</span>
+                    <span className="text-[#8C8C96]">{activeJob.category}</span>
+                    <span className="text-[#35353E]">·</span>
+                    <span className="text-[#10B981]">NON-IT GENERALIST</span>
+                  </div>
+                  <h2 className="mt-1.5 font-display text-xl font-bold text-[#F2F2F5]">
+                    {activeJob.title}
+                  </h2>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#8C8C96]">
+                    <span>{activeJob.organization}</span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1 text-[#CACAD2]">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {activeJob.location}
+                    </span>
                   </div>
                 </div>
 
-                {/* Key Metadata Strip */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div className="rounded-xl border border-white/[0.07] bg-[#0B1024]/85 p-3">
-                    <div className="text-[10.5px] text-[#929BB5]">Pay Scale / CTC</div>
-                    <div className="mt-0.5 font-mono text-xs font-semibold text-[#B9F36A]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-y border-[#25252B] py-3.5">
+                  <div>
+                    <div className="font-mono text-[10px] text-[#8C8C96] uppercase">Pay Scale</div>
+                    <div className="mt-0.5 font-mono text-xs font-semibold text-[#10B981]">
                       {activeJob.pay_scale}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.07] bg-[#0B1024]/85 p-3">
-                    <div className="text-[10.5px] text-[#929BB5]">Vacancies</div>
-                    <div className="mt-0.5 font-mono text-xs font-semibold text-[#F5F6FF]">
+                  <div>
+                    <div className="font-mono text-[10px] text-[#8C8C96] uppercase">Vacancies</div>
+                    <div className="mt-0.5 font-mono text-xs font-semibold text-[#F2F2F5]">
                       {activeJob.vacancies}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.07] bg-[#0B1024]/85 p-3">
-                    <div className="text-[10.5px] text-[#929BB5]">Deadline</div>
-                    <div className="mt-0.5 font-mono text-xs font-semibold text-[#FBBF24] tabular-nums">
-                      {activeJob.deadline} ({activeJob.days_left}d left)
+                  <div>
+                    <div className="font-mono text-[10px] text-[#8C8C96] uppercase">Deadline</div>
+                    <div className="mt-0.5 font-mono text-xs font-semibold text-[#F59E0B] tabular-nums">
+                      {activeJob.deadline} ({activeJob.days_left}d)
                     </div>
                   </div>
                 </div>
 
-                {/* June 2027 B.Tech Eligibility Verification */}
                 <div
-                  className={`rounded-xl border p-3.5 flex items-start gap-2.5 ${
+                  className={`border p-3 flex items-start gap-2.5 text-xs ${
                     activeJob.is_eligible_2027_grad
-                      ? "border-[#B9F36A]/35 bg-[#B9F36A]/10"
-                      : "border-[#FBBF24]/35 bg-[#FBBF24]/10"
+                      ? "border-[#10B981]/35 bg-[#10B981]/10"
+                      : "border-[#F59E0B]/35 bg-[#F59E0B]/10"
                   }`}
                 >
                   <ShieldCheck
-                    className={`h-4.5 w-4.5 shrink-0 mt-0.5 ${
+                    className={`h-4 w-4 shrink-0 mt-0.5 ${
                       activeJob.is_eligible_2027_grad
-                        ? "text-[#B9F36A]"
-                        : "text-[#FBBF24]"
+                        ? "text-[#10B981]"
+                        : "text-[#F59E0B]"
                     }`}
                   />
-                  <div className="text-xs leading-relaxed">
-                    <div className="font-semibold text-[#F5F6FF]">
-                      June 2027 B.Tech Eligibility:{" "}
-                      {activeJob.is_eligible_2027_grad
-                        ? "CONFIRMED ELIGIBLE"
-                        : "EARLIER CYCLE — MONITOR Q3 2027"}
+                  <div>
+                    <div className="font-semibold text-[#F2F2F5]">
+                      2027 Grad Eligible:{" "}
+                      {activeJob.is_eligible_2027_grad ? "Confirmed" : "Earlier Cycle"}
                     </div>
-                    <p className="mt-0.5 text-[#D2DAF0]">
+                    <p className="mt-0.5 text-[#CACAD2]">
                       {activeJob.eligibility_notes}
                     </p>
                   </div>
                 </div>
 
-                {/* Summary & Selection Stages */}
-                <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[#F5F6FF]">
-                    Role Brief & Exam Stages
-                  </div>
-                  <p className="text-xs leading-relaxed text-[#C8D0E8]">
-                    {activeJob.summary}
-                  </p>
-                  <div className="font-mono text-[11px] text-[#48C8FF]">
-                    Stages: {activeJob.exam_stage}
-                  </div>
-                </div>
+                <p className="text-xs leading-relaxed text-[#CACAD2]">
+                  {activeJob.summary}
+                </p>
 
-                {/* Syllabus Overlap */}
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#929BB5]">
-                  <span className="font-mono text-[10.5px] text-[#9B8CFF]">
-                    SYLLABUS OVERLAP:
-                  </span>
-                  {activeJob.syllabus_overlap.map((item, idx) => (
-                    <span key={item} className="text-[#F5F6FF]">
-                      {item}
-                      {idx < activeJob.syllabus_overlap.length - 1 && (
-                        <span className="ml-2 text-white/25">·</span>
-                      )}
-                    </span>
-                  ))}
+                <div className="font-mono text-[11px] text-[#8C8C96]">
+                  Stages:{" "}
+                  <span className="text-[#F2F2F5]">{activeJob.exam_stage}</span>
                 </div>
               </div>
 
-              {/* Action Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#25252B] pt-4">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -392,16 +404,15 @@ export function JobRadarView() {
                         activeJob.status === "SAVED" ? "NEW" : "SAVED",
                       )
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs font-medium transition-colors ${
                       activeJob.status === "SAVED"
-                        ? "border-[#48C8FF]/50 bg-[#48C8FF]/18 text-[#48C8FF]"
-                        : "border-white/[0.12] bg-white/[0.04] text-[#F5F6FF] hover:border-[#48C8FF]/45"
+                        ? "border-[#F2F2F5] bg-[#1D1D22] text-[#F2F2F5]"
+                        : "border-[#35353E] bg-[#17171B] text-[#CACAD2] hover:text-[#F2F2F5]"
                     }`}
                   >
                     <Bookmark className="h-3.5 w-3.5" />
-                    {activeJob.status === "SAVED" ? "Saved ✓" : "Save"}
+                    {activeJob.status === "SAVED" ? "Saved" : "Save"}
                   </button>
-
                   <button
                     type="button"
                     onClick={() =>
@@ -410,14 +421,14 @@ export function JobRadarView() {
                         activeJob.status === "APPLIED" ? "SAVED" : "APPLIED",
                       )
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs font-medium transition-colors ${
                       activeJob.status === "APPLIED"
-                        ? "border-[#B9F36A]/55 bg-[#B9F36A]/20 text-[#B9F36A]"
-                        : "border-[#B9F36A]/35 bg-[#B9F36A]/10 text-[#B9F36A] hover:bg-[#B9F36A]/20"
+                        ? "border-[#10B981] bg-[#10B981]/15 text-[#10B981]"
+                        : "border-[#35353E] bg-[#17171B] text-[#10B981] hover:border-[#10B981]/60"
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    {activeJob.status === "APPLIED" ? "Applied ✓" : "Mark Applied"}
+                    {activeJob.status === "APPLIED" ? "Applied" : "Mark Applied"}
                   </button>
                 </div>
 
@@ -426,20 +437,20 @@ export function JobRadarView() {
                     href={officialHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#9B8CFF] px-4 py-2 text-xs font-semibold text-[#080B18] hover:brightness-110 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 bg-[#F2F2F5] px-4 py-2 text-xs font-semibold text-[#0A0A0C] hover:opacity-90 whitespace-nowrap"
                   >
-                    Open Official Notification
+                    Official Notification
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
               </div>
             </>
           ) : (
-            <div className="m-auto text-xs text-[#929BB5]">
-              Select an AP State or Central Non-IT opening to view its full dossier.
+            <div className="m-auto text-xs text-[#8C8C96]">
+              Select an AP State or Central Non-IT opening to view dossier.
             </div>
           )}
-        </section>
+        </CornerBracketFrame>
       </div>
     </div>
   );
